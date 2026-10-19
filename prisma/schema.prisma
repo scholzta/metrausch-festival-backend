@@ -1,0 +1,163 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "ts"
+  moduleFormat        = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum LocationType {
+  MAIN_STAGE
+  ACTIVITY_AREA_1
+  CAMPGROUND
+  TAVERN
+}
+
+enum MerchPickupStatus {
+  PENDING
+  COLLECTED
+  CANCELLED
+}
+
+enum Role {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum TicketType {
+  SUPPORTER
+  FULL_FESTIVAL
+  WEEKEND
+  DAY_PASS_THU
+  DAY_PASS_FRI
+  DAY_PASS_SAT
+}
+
+model Activity {
+  id             String          @id @default(uuid()) @db.Uuid
+  title          String
+  category       String?
+  description    String?
+  imageUrl       String?         @map("image_url")
+  timetableSlots TimetableSlot[]
+
+  @@map("activities")
+}
+
+model Band {
+  id             String          @id @default(uuid()) @db.Uuid
+  name           String
+  genre          String
+  description    String?
+  imageUrl       String?         @map("image_url")
+  spotifyUrl     String?         @map("spotify_url")
+  bandcampUrl    String?         @map("bandcamp_url")
+  websiteUrl     String?         @map("website_url")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamp(3)
+  timetableSlots TimetableSlot[]
+
+  @@map("bands")
+}
+
+model MerchItem {
+  id             String           @id @default(uuid()) @db.Uuid
+  name           String
+  description    String?
+  priceCents     Int              @map("price_cents")
+  imageUrl       String?          @map("image_url")
+  availableSizes String[]         @map("available_sizes")
+  isActive       Boolean          @default(true) @map("is_active")
+  orderItems     OrderMerchItem[]
+
+  @@map("merch_items")
+}
+
+model Order {
+  id         String           @id @default(uuid()) @db.Uuid
+  userId     String           @map("user_id") @db.Uuid
+  totalCents Int              @map("total_cents")
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamp(3)
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tickets    Ticket[]
+  merchItems OrderMerchItem[]
+
+  @@map("orders")
+}
+
+model OrderMerchItem {
+  id             String            @id @default(uuid()) @db.Uuid
+  orderId        String            @map("order_id") @db.Uuid
+  merchId        String            @map("merch_id") @db.Uuid
+  selectedSize   String?           @map("selected_size")
+  quantity       Int               @default(1)
+  pickupStatus   MerchPickupStatus @default(PENDING) @map("pickup_status")
+  collectedAt    DateTime?         @map("collected_at") @db.Timestamp(3)
+  collectedByMod String?           @map("collected_by_mod") @db.Uuid
+  order          Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  merch          MerchItem         @relation(fields: [merchId], references: [id], onDelete: Restrict)
+  collectedBy    User?             @relation("CollectedByMod", fields: [collectedByMod], references: [id], onDelete: SetNull)
+
+  @@map("order_merch_items")
+}
+
+model Ticket {
+  id          String     @id @default(uuid()) @db.Uuid
+  orderId     String     @map("order_id") @db.Uuid
+  userId      String     @map("user_id") @db.Uuid
+  type        TicketType
+  qrCodeHash  String     @unique @map("qr_code_hash")
+  isCheckedIn Boolean    @default(false) @map("is_checked_in")
+  checkedInAt DateTime?  @map("checked_in_at") @db.Timestamp(3)
+  checkedInBy String?    @map("checked_in_by") @db.Uuid
+  order       Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkedInByUser User?   @relation("CheckedInBy", fields: [checkedInBy], references: [id], onDelete: SetNull)
+
+  @@map("tickets")
+}
+
+model TimetableSlot {
+  id            String         @id @default(uuid()) @db.Uuid
+  eventType     String         @map("event_type")
+  location      LocationType
+  startTime     DateTime       @map("start_time") @db.Timestamp(3)
+  endTime       DateTime       @map("end_time") @db.Timestamp(3)
+  bandId        String?        @map("band_id") @db.Uuid
+  activityId    String?        @map("activity_id") @db.Uuid
+  band          Band?          @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  activity      Activity?      @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  favorites     UserFavorite[]
+
+  @@map("timetable_slots")
+}
+
+model User {
+  id               String           @id @default(uuid()) @db.Uuid
+  email            String           @unique
+  passwordHash     String?          @map("password_hash")
+  fullName         String           @map("full_name")
+  role             Role             @default(USER)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamp(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamp(3)
+  orders           Order[]
+  tickets          Ticket[]
+  favorites        UserFavorite[]
+  checkedInTickets Ticket[]         @relation("CheckedInBy")
+  collectedMerch   OrderMerchItem[] @relation("CollectedByMod")
+
+  @@map("users")
+}
+
+model UserFavorite {
+  userId          String        @map("user_id") @db.Uuid
+  timetableSlotId String        @map("timetable_slot_id") @db.Uuid
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  timetableSlot   TimetableSlot @relation(fields: [timetableSlotId], references: [id], onDelete: Cascade)
+
+  @@id([userId, timetableSlotId])
+  @@map("user_favorites")
+}

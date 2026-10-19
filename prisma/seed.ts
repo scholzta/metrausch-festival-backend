@@ -1,0 +1,313 @@
+import 'dotenv/config'
+
+import { PrismaPg } from '@prisma/adapter-pg'
+import { PrismaClient } from '../src/generated/prisma/client.ts'
+import { LocationType } from '../src/generated/prisma/enums.ts'
+
+const adapter = new PrismaPg({
+  connectionString:
+    process.env.DATABASE_URL ??
+    'postgresql://metrausch_user:metrausch_password@localhost:5432/metrausch_db?schema=public',
+})
+
+const prisma = new PrismaClient({ adapter })
+
+/** Festival edition 2026 runs Thursday to Saturday. */
+const DAYS = {
+  thursday: new Date('2026-07-23T00:00:00.000Z'),
+  friday: new Date('2026-07-24T00:00:00.000Z'),
+  saturday: new Date('2026-07-25T00:00:00.000Z'),
+}
+
+function at(day: Date, hour: number, minute = 0) {
+  const date = new Date(day)
+  date.setUTCHours(hour, minute, 0, 0)
+  return date
+}
+
+const BANDS = [
+  {
+    key: 'rezeb',
+    name: 'Rezeb',
+    genre: 'Techno',
+    description:
+      'Hard, hypnotic techno from Montreal. A relentless live set built around analog drones and rolling kicks.',
+    spotifyUrl: 'https://open.spotify.com/',
+    bandcampUrl: 'https://bandcamp.com/',
+  },
+  {
+    key: 'len-faki',
+    name: 'LEN FAKI',
+    genre: 'Techno',
+    description:
+      'One of the most defining voices of the Berlin techno scene, known for relentless, muscular live sets.',
+    spotifyUrl: 'https://open.spotify.com/',
+  },
+  {
+    key: 'dixon',
+    name: 'Dixon',
+    genre: 'House',
+    description:
+      'German house icon and co-founder of Innervisions. Warm, emotive and endlessly danceable.',
+    spotifyUrl: 'https://open.spotify.com/',
+  },
+  {
+    key: 'shl',
+    name: 'SHL',
+    genre: 'Techno',
+    description:
+      'Stockholm duo blending raw, direct techno with a deep understanding of the dancefloor.',
+    spotifyUrl: 'https://open.spotify.com/',
+  },
+  {
+    key: 'marcel-dettmann',
+    name: 'Marcel Dettmann',
+    genre: 'Techno',
+    description:
+      'A cornerstone of the German techno scene, Marcel Dettmann delivers unadorned, functional techno.',
+    spotifyUrl: 'https://open.spotify.com/',
+  },
+  {
+    key: 'anetha',
+    name: 'ANETHA',
+    genre: 'Hard Techno',
+    description:
+      'Brussels hard techno specialist with an uncompromising, high-energy live set.',
+    spotifyUrl: 'https://open.spotify.com/',
+    bandcampUrl: 'https://bandcamp.com/',
+  },
+  {
+    key: 'cassy',
+    name: 'Cassy',
+    genre: 'Techno',
+    description:
+      'Berlin-based selector and producer known for razor-sharp, acid-laced techno.',
+    spotifyUrl: 'https://open.spotify.com/',
+  },
+  {
+    key: 'sama-abdulhadi',
+    name: 'Sama Abdulhadi',
+    genre: 'Techno',
+    description:
+      'Palestinian-German producer whose performances fuse hard techno with traditional, emotive melodies.',
+    spotifyUrl: 'https://open.spotify.com/',
+  },
+  {
+    key: 'richard-dowall',
+    name: 'Richard Dowall',
+    genre: 'Hardgroove',
+    description:
+      'Dub techno, EBM and hard groove in one package. A relentless force behind the decks.',
+    spotifyUrl: 'https://open.spotify.com/',
+  },
+  {
+    key: 'facade',
+    name: 'FACADE',
+    genre: 'Hard Techno',
+    description:
+      'Raw, fast and uncompromising techno from the heart of the Ruhr area.',
+    spotifyUrl: 'https://open.spotify.com/',
+  },
+  {
+    key: 'techno-amnezia',
+    name: 'Techno Amnezia',
+    genre: 'Techno',
+    description:
+      'Italian duo and self-proclaimed leaders of the no-rave movement, known for long, hypnotic sets.',
+    spotifyUrl: 'https://open.spotify.com/',
+  },
+  {
+    key: 'nene-h',
+    name: 'Nene H',
+    genre: 'House',
+    description:
+      'Hamburg DJ and producer blending house, disco and funk with a laid-back but precise touch.',
+    spotifyUrl: 'https://open.spotify.com/',
+  },
+]
+
+const ACTIVITIES = [
+  {
+    key: 'yoga',
+    title: 'Sunrise Yoga',
+    category: 'Wellness',
+    description:
+      'Start the day on the main lawn with a 60-minute open-air yoga session.',
+  },
+  {
+    key: 'food-market',
+    title: 'Food Market',
+    category: 'Food',
+    description:
+      'Local street food stalls, vegan options and local craft beer from noon until late.',
+  },
+  {
+    key: 'merch-signing',
+    title: 'Merch Signing',
+    category: 'Meet & Greet',
+    description:
+      'Meet the artists at the merch booth and get your records signed.',
+  },
+  {
+    key: 'workshop',
+    title: 'Studio Workshop',
+    category: 'Workshop',
+    description:
+      'A hands-on production workshop on the sound of the main stage. Limited capacity.',
+  },
+  {
+    key: 'campfire',
+    title: 'Campfire Sessions',
+    category: 'Music',
+    description:
+      'Unplugged sets around the campfire in the campsite until the early hours.',
+  },
+]
+
+const MERCH = [
+  {
+    name: 'Metrausch Festival T-Shirt',
+    description:
+      'Heavyweight 220gsm cotton tee with the 2026 festival artwork.',
+    priceCents: 3500,
+    availableSizes: ['S', 'M', 'L', 'XL', 'XXL'],
+  },
+  {
+    name: 'Metrausch Festival Hoodie',
+    description:
+      'Oversized hoodie with embroidered festival logo on the chest.',
+    priceCents: 7500,
+    availableSizes: ['S', 'M', 'L', 'XL'],
+  },
+  {
+    name: 'Festival Cap',
+    description: 'Six-panel cap with embroidered logo. One size fits most.',
+    priceCents: 2500,
+    availableSizes: ['One Size'],
+  },
+  {
+    name: 'Metrausch Tote Bag',
+    description: 'Heavy canvas tote for the festival grounds and beyond.',
+    priceCents: 1800,
+    availableSizes: ['One Size'],
+  },
+  {
+    name: 'Limited Vinyl Poster',
+    description: 'Numbered A1 print of the 2026 poster artwork.',
+    priceCents: 4000,
+    availableSizes: ['A1'],
+  },
+]
+
+/** [bandKey, day, startHour, lengthMinutes, location] */
+const BAND_SLOTS: Array<
+  [string, keyof typeof DAYS, number, number, LocationType]
+> = [
+  ['shl', 'thursday', 20, 90, LocationType.MAIN_STAGE],
+  ['rezeb', 'thursday', 22, 120, LocationType.ACTIVITY_AREA_1],
+  ['marcel-dettmann', 'friday', 0, 120, LocationType.MAIN_STAGE],
+  ['techno-amnezia', 'friday', 19, 120, LocationType.ACTIVITY_AREA_1],
+  ['cassy', 'friday', 22, 120, LocationType.ACTIVITY_AREA_1],
+  ['dixon', 'friday', 23, 120, LocationType.MAIN_STAGE],
+  ['nene-h', 'saturday', 0, 90, LocationType.MAIN_STAGE],
+  ['anetha', 'saturday', 1, 90, LocationType.ACTIVITY_AREA_1],
+  ['sama-abdulhadi', 'saturday', 21, 90, LocationType.MAIN_STAGE],
+  ['facade', 'saturday', 23, 120, LocationType.MAIN_STAGE],
+  ['richard-dowall', 'saturday', 1, 120, LocationType.ACTIVITY_AREA_1],
+  ['len-faki', 'saturday', 23, 120, LocationType.ACTIVITY_AREA_1],
+]
+
+/** [activityKey, day, startHour, lengthMinutes, location] */
+const ACTIVITY_SLOTS: Array<
+  [string, keyof typeof DAYS, number, number, LocationType]
+> = [
+  ['yoga', 'thursday', 11, 60, LocationType.ACTIVITY_AREA_1],
+  ['food-market', 'thursday', 12, 480, LocationType.CAMPGROUND],
+  ['workshop', 'friday', 15, 120, LocationType.CAMPGROUND],
+  ['campfire', 'friday', 23, 240, LocationType.CAMPGROUND],
+  ['merch-signing', 'saturday', 16, 120, LocationType.TAVERN],
+  ['food-market', 'saturday', 12, 480, LocationType.CAMPGROUND],
+]
+
+async function main() {
+  console.info('Seeding database...')
+
+  await prisma.userFavorite.deleteMany()
+  await prisma.ticket.deleteMany()
+  await prisma.orderMerchItem.deleteMany()
+  await prisma.order.deleteMany()
+  await prisma.timetableSlot.deleteMany()
+  await prisma.activity.deleteMany()
+  await prisma.band.deleteMany()
+  await prisma.merchItem.deleteMany()
+
+  const bandIds = new Map<string, string>()
+  for (const band of BANDS) {
+    const { key, ...data } = band
+    const created = await prisma.band.create({ data })
+    bandIds.set(key, created.id)
+  }
+
+  const activityIds = new Map<string, string>()
+  for (const activity of ACTIVITIES) {
+    const { key, ...data } = activity
+    const created = await prisma.activity.create({ data })
+    activityIds.set(key, created.id)
+  }
+
+  for (const [key, day, hour, length, location] of BAND_SLOTS) {
+    const bandId = bandIds.get(key)
+    if (!bandId) throw new Error(`Unknown band: ${key}`)
+
+    const startTime = at(DAYS[day], hour)
+    const endTime = new Date(startTime)
+    endTime.setUTCMinutes(endTime.getUTCMinutes() + length)
+
+    await prisma.timetableSlot.create({
+      data: {
+        eventType: 'BAND',
+        location,
+        startTime,
+        endTime,
+        bandId,
+      },
+    })
+  }
+
+  for (const [key, day, hour, length, location] of ACTIVITY_SLOTS) {
+    const activityId = activityIds.get(key)
+    if (!activityId) throw new Error(`Unknown activity: ${key}`)
+
+    const startTime = at(DAYS[day], hour)
+    const endTime = new Date(startTime)
+    endTime.setUTCMinutes(endTime.getUTCMinutes() + length)
+
+    await prisma.timetableSlot.create({
+      data: {
+        eventType: 'ACTIVITY',
+        location,
+        startTime,
+        endTime,
+        activityId,
+      },
+    })
+  }
+
+  for (const item of MERCH) {
+    await prisma.merchItem.create({ data: item })
+  }
+
+  console.info(
+    `Seeded ${BANDS.length} bands, ${ACTIVITIES.length} activities, ` +
+      `${BAND_SLOTS.length + ACTIVITY_SLOTS.length} timetable slots and ${MERCH.length} merch items.`,
+  )
+}
+
+main()
+  .catch((error) => {
+    console.error(error)
+    process.exitCode = 1
+  })
+  .finally(async () => {
+    await prisma.$disconnect()
+  })
