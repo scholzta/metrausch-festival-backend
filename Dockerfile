@@ -4,9 +4,10 @@
 FROM node:26-alpine AS base
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
-ENV NODE_ENV=production
 
 # ── Dependencies ─────────────────────────────────────────────────────────────
+# Dev dependencies are needed for the build (prisma CLI, typescript), so
+# NODE_ENV is only set to production in the runtime stage.
 FROM base AS deps
 COPY package.json package-lock.json ./
 # `npm ci` runs the Prisma and esbuild install scripts approved in package.json
@@ -17,12 +18,12 @@ FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
-
 # Drop dev dependencies from the tree that is copied into the runtime image.
 RUN npm prune --omit=dev
 
 # ── Runtime ──────────────────────────────────────────────────────────────────
 FROM base AS runtime
+ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/prisma ./prisma
