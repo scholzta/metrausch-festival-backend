@@ -12,11 +12,14 @@ const adapter = new PrismaPg({
 
 const prisma = new PrismaClient({ adapter })
 
-/** Festival edition 2026 runs Thursday to Saturday. */
+/**
+ * Festival edition 2027 runs Thursday to Saturday, ending in the small
+ * hours of Sunday 30 May — which is why the site lists 27–30 May.
+ */
 const DAYS = {
-  thursday: new Date('2026-07-23T00:00:00.000Z'),
-  friday: new Date('2026-07-24T00:00:00.000Z'),
-  saturday: new Date('2026-07-25T00:00:00.000Z'),
+  thursday: new Date('2027-05-27T00:00:00.000Z'),
+  friday: new Date('2027-05-28T00:00:00.000Z'),
+  saturday: new Date('2027-05-29T00:00:00.000Z'),
 }
 
 function at(day: Date, hour: number, minute = 0) {
@@ -168,7 +171,7 @@ const MERCH = [
   {
     name: 'Metrausch Festival T-Shirt',
     description:
-      'Heavyweight 220gsm cotton tee with the 2026 festival artwork.',
+      'Heavyweight 220gsm cotton tee with the 2027 festival artwork.',
     priceCents: 3500,
     availableSizes: ['S', 'M', 'L', 'XL', 'XXL'],
   },
@@ -193,7 +196,7 @@ const MERCH = [
   },
   {
     name: 'Limited Vinyl Poster',
-    description: 'Numbered A1 print of the 2026 poster artwork.',
+    description: 'Numbered A1 print of the 2027 poster artwork.',
     priceCents: 4000,
     availableSizes: ['A1'],
   },

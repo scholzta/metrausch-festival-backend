@@ -5,17 +5,17 @@ TypeScript, Prisma 7 against PostgreSQL, Zod validation and structured logging.
 
 ## Stack
 
-| Tool            | Version | Notes                                          |
-| --------------- | ------- | ---------------------------------------------- |
-| Express         | 5       | `req.query` is a read-only getter in v5        |
-| TypeScript      | 5.9     | `strict` + `noUncheckedIndexedAccess`          |
-| Prisma          | 7.10    | `prisma-client` generator, `pg` driver adapter |
-| PostgreSQL      | 16      | Runs via Docker Compose                        |
-| Zod             | 4       | Request validation                             |
-| pino            | 10      | Structured JSON logs                           |
-| helmet          | 8       | Security headers                               |
-| express-rate-limit | 8    | Per-IP rate limiting                           |
-| ESLint / Prettier | 10 / 3 | Same setup as the frontend repo                |
+| Tool               | Version | Notes                                          |
+| ------------------ | ------- | ---------------------------------------------- |
+| Express            | 5       | `req.query` is a read-only getter in v5        |
+| TypeScript         | 5.9     | `strict` + `noUncheckedIndexedAccess`          |
+| Prisma             | 7.10    | `prisma-client` generator, `pg` driver adapter |
+| PostgreSQL         | 16      | Runs via Docker Compose                        |
+| Zod                | 4       | Request validation                             |
+| pino               | 10      | Structured JSON logs                           |
+| helmet             | 8       | Security headers                               |
+| express-rate-limit | 8       | Per-IP rate limiting                           |
+| ESLint / Prettier  | 10 / 3  | Same setup as the frontend repo                |
 
 > TypeScript is pinned to `~5.9.3`: `typescript-eslint` does not yet support
 > TypeScript 7, so type-aware linting would break.
@@ -46,19 +46,19 @@ The API listens on <http://localhost:3000>.
 
 ## Scripts
 
-| Script               | Description                                     |
-| -------------------- | ----------------------------------------------- |
-| `npm run dev`        | Dev server with hot reload (`tsx watch`)        |
+| Script               | Description                                       |
+| -------------------- | ------------------------------------------------- |
+| `npm run dev`        | Dev server with hot reload (`tsx watch`)          |
 | `npm run build`      | Generate the Prisma client and compile to `dist/` |
-| `npm run start`      | Run the compiled server                         |
-| `npm run typecheck`  | Typecheck without emitting                      |
-| `npm run lint`       | Run ESLint                                      |
-| `npm run lint:fix`   | Run ESLint with `--fix`                         |
-| `npm run format`     | Format with Prettier                            |
-| `npm run db:migrate` | Create and apply a migration (dev)              |
-| `npm run db:deploy`  | Apply pending migrations                        |
-| `npm run db:seed`    | Seed demo data                                  |
-| `npm run db:studio`  | Open Prisma Studio                              |
+| `npm run start`      | Run the compiled server                           |
+| `npm run typecheck`  | Typecheck without emitting                        |
+| `npm run lint`       | Run ESLint                                        |
+| `npm run lint:fix`   | Run ESLint with `--fix`                           |
+| `npm run format`     | Format with Prettier                              |
+| `npm run db:migrate` | Create and apply a migration (dev)                |
+| `npm run db:deploy`  | Apply pending migrations                          |
+| `npm run db:seed`    | Seed demo data                                    |
+| `npm run db:studio`  | Open Prisma Studio                                |
 
 ## API
 
@@ -66,16 +66,17 @@ All responses are JSON. Successful responses use `{ "data": ... }` with an
 optional `{ "meta": ... }` for pagination; errors use
 `{ "error": { "code", "message", "details?" } }`.
 
-| Method | Path                | Description                                        |
-| ------ | ------------------- | -------------------------------------------------- |
+| Method | Path                | Description                                         |
+| ------ | ------------------- | --------------------------------------------------- |
 | `GET`  | `/`                 | API banner                                          |
 | `GET`  | `/api/health`       | Liveness + database check (`200` / `503`)           |
 | `GET`  | `/api/bands`        | Lineup. Query: `genre`, `search`, `limit`, `offset` |
-| `GET`  | `/api/bands/genres` | Genre list with band counts                        |
+| `GET`  | `/api/bands/genres` | Genre list with band counts                         |
 | `GET`  | `/api/bands/:id`    | Single band with its timetable slots                |
-| `GET`  | `/api/timetable`    | Schedule. Query: `location`, `from`, `to`, paging  |
+| `GET`  | `/api/timetable`    | Schedule. Query: `location`, `from`, `to`, paging   |
 | `GET`  | `/api/activities`   | Activities. Query: `category`, `search`             |
-| `GET`  | `/api/merch`        | Active merch items                                 |
+| `GET`  | `/api/locations`    | The stages, with descriptions and slot counts       |
+| `GET`  | `/api/merch`        | Active merch items                                  |
 
 Example:
 
@@ -87,17 +88,17 @@ curl 'http://localhost:3000/api/timetable?location=MAIN_STAGE&from=2026-07-23'
 
 The schema in `prisma/schema.prisma` is the source of truth.
 
-| Model            | Purpose                                                     |
-| ---------------- | ----------------------------------------------------------- |
-| `Band`           | Artists on the lineup, with social/music links              |
-| `Activity`       | Non-music programme: yoga, food market, workshops           |
-| `TimetableSlot`  | A band or activity scheduled at a location and time         |
-| `User`           | Account with `USER` / `MODERATOR` / `ADMIN` roles           |
-| `Order`          | A purchase, holding a total and its tickets/merch          |
-| `Ticket`         | Ticket with a QR hash and check-in state                    |
-| `MerchItem`      | Merch catalogue with sizes and price in cents               |
-| `OrderMerchItem` | Merch line item with pickup status                          |
-| `UserFavorite`   | Favourite timetable slots (composite primary key)           |
+| Model            | Purpose                                             |
+| ---------------- | --------------------------------------------------- |
+| `Band`           | Artists on the lineup, with social/music links      |
+| `Activity`       | Non-music programme: yoga, food market, workshops   |
+| `TimetableSlot`  | A band or activity scheduled at a location and time |
+| `User`           | Account with `USER` / `MODERATOR` / `ADMIN` roles   |
+| `Order`          | A purchase, holding a total and its tickets/merch   |
+| `Ticket`         | Ticket with a QR hash and check-in state            |
+| `MerchItem`      | Merch catalogue with sizes and price in cents       |
+| `OrderMerchItem` | Merch line item with pickup status                  |
+| `UserFavorite`   | Favourite timetable slots (composite primary key)   |
 
 Enums: `LocationType`, `TicketType`, `Role`, `MerchPickupStatus`.
 
@@ -123,6 +124,7 @@ src/
 │   ├── activities/
 │   ├── bands/
 │   ├── health/
+│   ├── locations/
 │   ├── merch/
 │   └── timetable/
 ├── app.ts          # Express app factory
