@@ -14,3 +14,21 @@ export const bandIdParamsSchema = z.object({
 })
 
 export type BandIdParams = z.infer<typeof bandIdParamsSchema>
+
+const optionalUrl = z
+  .url('That does not look like a link')
+  .max(500)
+  .optional()
+  .or(z.literal('').transform(() => undefined))
+
+export const createBandSchema = z.object({
+  name: z.string().min(1, 'A band needs a name').max(120).trim(),
+  genre: z.string().min(1, 'A band needs a genre').max(64).trim(),
+  description: z.string().max(2000).optional(),
+  imageUrl: optionalUrl,
+  spotifyUrl: optionalUrl,
+  bandcampUrl: optionalUrl,
+  websiteUrl: optionalUrl,
+})
+
+export type CreateBandInput = z.infer<typeof createBandSchema>

@@ -1,9 +1,23 @@
 import { prisma } from '../../db/prisma.ts'
 import { type Prisma } from '../../generated/prisma/client.ts'
 import { AppError } from '../../lib/app-error.ts'
-import type { ListBandsQuery } from './bands.schema.ts'
+import type { CreateBandInput, ListBandsQuery } from './bands.schema.ts'
 
 export const bandsService = {
+  async create(input: CreateBandInput) {
+    return prisma.band.create({
+      data: {
+        name: input.name,
+        genre: input.genre,
+        description: input.description,
+        imageUrl: input.imageUrl,
+        spotifyUrl: input.spotifyUrl,
+        bandcampUrl: input.bandcampUrl,
+        websiteUrl: input.websiteUrl,
+      },
+    })
+  },
+
   async list(query: ListBandsQuery) {
     const where: Prisma.BandWhereInput = {
       ...(query.genre ? { genre: { equals: query.genre } } : {}),

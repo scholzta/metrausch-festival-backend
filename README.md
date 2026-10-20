@@ -103,6 +103,10 @@ curl 'http://localhost:3000/api/timetable?location=MAIN_STAGE&from=2026-07-23'
 | `GET`   | `/api/admin/stats`          | admin               | A few numbers                    |
 | `GET`   | `/api/staff/check-in`       | moderator and admin | Gate and merch counters          |
 | `GET`   | `/api/staff/arrivals`       | moderator and admin | The last people through the gate |
+| `GET`   | `/api/staff/options`        | moderator and admin | Acts and activities to pick from |
+| `POST`  | `/api/staff/bands`          | moderator and admin | Put a new act on the bill        |
+| `POST`  | `/api/staff/activities`     | moderator and admin | Put a new activity on the bill   |
+| `POST`  | `/api/staff/slots`          | moderator and admin | Schedule something               |
 
 Send the session token as `Authorization: Bearer <token>` on every request
 after signing in.
@@ -117,6 +121,19 @@ after signing in.
 
 Roles are enforced on the server. The frontend only decides what to show; a
 request that is not allowed is refused with a `403`.
+
+#### Adding to the programme
+
+Moderators and admins can build the line-up and the timetable from the
+"Add to the bill" page. Three things can be done:
+
+- `POST /api/staff/bands` — a new act. Only a name and a genre are required.
+- `POST /api/staff/activities` — something to do that is not a set of music.
+- `POST /api/staff/slots` — a time and a place for either of the above.
+
+A slot must name a band or an activity, never both, and must end after it
+starts. If something else is already in that place at that time, the request
+is refused with a `409` rather than quietly double-booking the stage.
 
 #### How a session works
 

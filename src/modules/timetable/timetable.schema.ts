@@ -20,3 +20,30 @@ export const listTimetableQuerySchema = z
   )
 
 export type ListTimetableQuery = z.infer<typeof listTimetableQuerySchema>
+
+export const createSlotSchema = z
+  .object({
+    eventType: z.enum(['BAND', 'ACTIVITY']),
+    location: z.enum(LocationType),
+    startTime: z.coerce.date(),
+    endTime: z.coerce.date(),
+    bandId: z.uuid().optional(),
+    activityId: z.uuid().optional(),
+  })
+  .refine((slot) => slot.endTime.getTime() > slot.startTime.getTime(), {
+    message: 'The end time must be after the start time',
+    path: ['endTime'],
+  })
+  .refine(
+    (slot) =>
+      slot.eventType === 'BAND'
+        ? Boolean(slot.bandId) && !slot.activityId
+        : Boolean(slot.activityId) && !slot.bandId,
+    {
+      message:
+        'A band slot needs a band, and an activity slot needs an activity',
+      path: ['bandId'],
+    },
+  )
+
+export type CreateSlotInput = z.infer<typeof createSlotSchema>
