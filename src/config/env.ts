@@ -36,6 +36,8 @@ const envSchema = z.object({
     .string()
     .url()
     .default('http://localhost:3000/api/auth/google/callback'),
+  /** Where uploaded images are kept, relative to the working directory. */
+  UPLOADS_DIR: z.string().default('uploads'),
 })
 
 const parsed = envSchema.safeParse(process.env)

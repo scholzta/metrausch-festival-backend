@@ -107,6 +107,7 @@ curl 'http://localhost:3000/api/timetable?location=MAIN_STAGE&from=2026-07-23'
 | `POST`  | `/api/staff/bands`          | moderator and admin | Put a new act on the bill        |
 | `POST`  | `/api/staff/activities`     | moderator and admin | Put a new activity on the bill   |
 | `POST`  | `/api/staff/slots`          | moderator and admin | Schedule something               |
+| `POST`  | `/api/staff/uploads`        | moderator and admin | Upload a picture                 |
 
 Send the session token as `Authorization: Bearer <token>` on every request
 after signing in.
@@ -134,6 +135,32 @@ Moderators and admins can build the line-up and the timetable from the
 A slot must name a band or an activity, never both, and must end after it
 starts. If something else is already in that place at that time, the request
 is refused with a `409` rather than quietly double-booking the stage.
+
+#### Pictures
+
+`POST /api/staff/uploads` takes a picture as `multipart/form-data`, under the
+field name `image`, and answers with the path it can be reached at:
+
+```json
+{
+  "data": {
+    "url": "/uploads/8f2c….png",
+    "filename": "8f2c….png",
+    "size": 91234
+  }
+}
+```
+
+JPEG, PNG, WebP, GIF and AVIF are accepted, up to 5 MB. The file is stored
+under `UPLOADS_DIR` (by default `uploads/`, relative to the working
+directory) and served from `/uploads` by the API. Mount a volume over that
+directory in production so the pictures survive a rebuild — the Compose file
+already does this for the `api` service.
+
+A band or an activity may also be given the address of a picture that is
+already somewhere else, such as one from a press kit. Both are stored in the
+same `image_url` column, and the server accepts either a web address or a path
+of its own.
 
 #### How a session works
 

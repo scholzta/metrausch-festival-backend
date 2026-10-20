@@ -28,3 +28,6 @@ src/generated
 *.njsproj
 *.sln
 *.sw?
+
+# Uploaded images
+uploads

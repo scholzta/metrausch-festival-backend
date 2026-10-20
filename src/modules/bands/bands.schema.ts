@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { imageAddress } from '../../lib/image.ts'
+
 export const listBandsQuerySchema = z.object({
   genre: z.string().min(1).max(64).optional(),
   search: z.string().min(1).max(100).optional(),
@@ -25,7 +27,9 @@ export const createBandSchema = z.object({
   name: z.string().min(1, 'A band needs a name').max(120).trim(),
   genre: z.string().min(1, 'A band needs a genre').max(64).trim(),
   description: z.string().max(2000).optional(),
-  imageUrl: optionalUrl,
+  imageUrl: imageAddress
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
   spotifyUrl: optionalUrl,
   bandcampUrl: optionalUrl,
   websiteUrl: optionalUrl,

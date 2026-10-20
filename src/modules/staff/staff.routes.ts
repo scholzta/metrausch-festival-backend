@@ -20,6 +20,7 @@ import {
   type CreateSlotInput,
 } from '../timetable/timetable.schema.ts'
 import { timetableService } from '../timetable/timetable.service.ts'
+import { uploadImage, uploadPath } from './uploads.ts'
 
 export const staffRouter = Router()
 
@@ -65,16 +66,58 @@ staffRouter.get('/options', async (_req, res) => {
   const [bands, activities] = await Promise.all([
     prisma.band.findMany({
       orderBy: { name: 'asc' },
-      select: { id: true, name: true, genre: true },
+      select: { id: true, name: true, genre: true, imageUrl: true },
     }),
     prisma.activity.findMany({
       orderBy: { title: 'asc' },
-      select: { id: true, title: true, category: true },
+      select: { id: true, title: true, category: true, imageUrl: true },
     }),
   ])
 
   res.json({ data: { bands, activities } })
 })
+
+/**
+ * Takes an image and returns the path it can be reached at. Staff only —
+ * the files are served from the same place as the API.
+ */
+staffRouter.post(
+  '/uploads',
+  (req, res, next) => {
+    uploadImage.single('image')(req, res, (error: unknown) => {
+      if (error) {
+        next(
+          error instanceof AppError
+            ? error
+            : new AppError(
+                400,
+                error instanceof Error
+                  ? error.message
+                  : 'That image could not be taken',
+                'UPLOAD_FAILED',
+              ),
+        )
+        return
+      }
+      next()
+    })
+  },
+  (req, res) => {
+    const file = req.file
+
+    if (!file) {
+      throw new AppError(400, 'No image was sent', 'NO_IMAGE')
+    }
+
+    res.status(201).json({
+      data: {
+        url: uploadPath(file.filename),
+        filename: file.filename,
+        size: file.size,
+      },
+    })
+  },
+)
 
 /** Puts a new act on the bill. */
 staffRouter.post(

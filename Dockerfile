@@ -30,6 +30,9 @@ COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/prisma.config.ts ./prisma.config.ts
 COPY --from=build /app/package.json ./package.json
 
+# Where uploaded images are kept. Mount a volume over this in production.
+RUN mkdir -p /app/uploads && chown -R node:node /app/uploads
+
 USER node
 EXPOSE 3000
 

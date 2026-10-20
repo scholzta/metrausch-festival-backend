@@ -35,6 +35,16 @@ export function createApp(): Express {
   app.use(express.json({ limit: '1mb' }))
   app.use(express.urlencoded({ extended: true }))
 
+  // Images uploaded for bands and activities.
+  app.use(
+    '/uploads',
+    express.static(env.UPLOADS_DIR, {
+      maxAge: '7d',
+      index: false,
+      dotfiles: 'deny',
+    }),
+  )
+
   app.use(
     pinoHttp({
       logger,
