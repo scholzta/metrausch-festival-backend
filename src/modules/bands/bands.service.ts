@@ -1,7 +1,11 @@
 import { prisma } from '../../db/prisma.ts'
 import { type Prisma } from '../../generated/prisma/client.ts'
 import { AppError } from '../../lib/app-error.ts'
-import type { CreateBandInput, ListBandsQuery } from './bands.schema.ts'
+import type {
+  CreateBandInput,
+  ListBandsQuery,
+  UpdateBandInput,
+} from './bands.schema.ts'
 
 export const bandsService = {
   async create(input: CreateBandInput) {
@@ -15,6 +19,46 @@ export const bandsService = {
         bandcampUrl: input.bandcampUrl,
         websiteUrl: input.websiteUrl,
       },
+    })
+  },
+
+  async update(id: string, input: UpdateBandInput) {
+    const existing = await prisma.band.findUnique({
+      where: { id },
+      select: { id: true },
+    })
+
+    if (!existing) {
+      throw AppError.notFound('That band is not on the bill')
+    }
+
+    return prisma.band.update({
+      where: { id },
+      data: {
+        ...(input.name === undefined ? {} : { name: input.name }),
+        ...(input.genre === undefined ? {} : { genre: input.genre }),
+        ...(input.description === undefined
+          ? {}
+          : { description: input.description || null }),
+        ...(input.imageUrl === undefined ? {} : { imageUrl: input.imageUrl }),
+        ...(input.spotifyUrl === undefined
+          ? {}
+          : { spotifyUrl: input.spotifyUrl }),
+        ...(input.bandcampUrl === undefined
+          ? {}
+          : { bandcampUrl: input.bandcampUrl }),
+        ...(input.websiteUrl === undefined
+          ? {}
+          : { websiteUrl: input.websiteUrl }),
+      },
+    })
+  },
+
+  /** Everything, for the staff. */
+  async listAll() {
+    return prisma.band.findMany({
+      orderBy: { name: 'asc' },
+      include: { _count: { select: { timetableSlots: true } } },
     })
   },
 

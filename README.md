@@ -106,8 +106,12 @@ curl 'http://localhost:3000/api/timetable?location=MAIN_STAGE&from=2026-07-23'
 | `GET`   | `/api/staff/check-in`        | moderator and admin | Gate and merch counters          |
 | `GET`   | `/api/staff/arrivals`        | moderator and admin | The last people through the gate |
 | `GET`   | `/api/staff/options`         | moderator and admin | Acts and activities to pick from |
+| `GET`   | `/api/staff/bands`           | moderator and admin | Every act, with slot counts      |
 | `POST`  | `/api/staff/bands`           | moderator and admin | Put a new act on the bill        |
+| `PATCH` | `/api/staff/bands/:id`       | moderator and admin | Change an act                    |
+| `GET`   | `/api/staff/activities`      | moderator and admin | Everything on the programme      |
 | `POST`  | `/api/staff/activities`      | moderator and admin | Put a new activity on the bill   |
+| `PATCH` | `/api/staff/activities/:id`  | moderator and admin | Change an activity               |
 | `POST`  | `/api/staff/slots`           | moderator and admin | Schedule something               |
 | `GET`   | `/api/staff/merch`           | moderator and admin | Everything on the stall          |
 | `POST`  | `/api/staff/merch`           | moderator and admin | Put a new ware on the stall      |
@@ -142,6 +146,14 @@ Moderators and admins can build the line-up and the timetable from the
 A slot must name a band or an activity, never both, and must end after it
 starts. If something else is already in that place at that time, the request
 is refused with a `409` rather than quietly double-booking the stage.
+
+#### Changing things
+
+Acts, activities and wares can all be changed after they are put out.
+`PATCH /api/staff/bands/:id`, `PATCH /api/staff/activities/:id` and
+`PATCH /api/staff/merch/:id` each take only the fields that are being
+changed; anything left out stays as it was, and a field sent as an empty
+string is cleared.
 
 #### The stall
 

@@ -8,12 +8,22 @@ import { Role } from '../../generated/prisma/enums.ts'
 import { activitiesService } from '../activities/activities.service.ts'
 import {
   createActivitySchema,
+  updateActivitySchema,
   type CreateActivityInput,
+  type UpdateActivityInput,
+} from '../activities/activities.schema.ts'
+import {
+  activityIdParamsSchema,
+  type ActivityIdParams,
 } from '../activities/activities.schema.ts'
 import { bandsService } from '../bands/bands.service.ts'
 import {
+  bandIdParamsSchema,
   createBandSchema,
+  updateBandSchema,
+  type BandIdParams,
   type CreateBandInput,
+  type UpdateBandInput,
 } from '../bands/bands.schema.ts'
 import {
   createMerchSchema,
@@ -132,6 +142,68 @@ staffRouter.post(
         size: file.size,
       },
     })
+  },
+)
+
+/** Everything on the bill, for the staff. */
+staffRouter.get('/bands', async (_req, res) => {
+  res.json({ data: await bandsService.listAll() })
+})
+
+/** Puts a new act on the bill. */
+staffRouter.post(
+  '/bands',
+  validate({ body: createBandSchema }),
+  async (req, res) => {
+    const { body } = getValidated<{ body: CreateBandInput }>(req)
+    const band = await bandsService.create(body)
+
+    res.status(201).json({ data: band })
+  },
+)
+
+/** Changes an act. */
+staffRouter.patch(
+  '/bands/:id',
+  validate({ params: bandIdParamsSchema, body: updateBandSchema }),
+  async (req, res) => {
+    const { params, body } = getValidated<{
+      params: BandIdParams
+      body: UpdateBandInput
+    }>(req)
+
+    res.json({ data: await bandsService.update(params.id, body) })
+  },
+)
+
+/** Everything on the programme, for the staff. */
+staffRouter.get('/activities', async (_req, res) => {
+  res.json({ data: await activitiesService.listAll() })
+})
+
+/** Puts a new activity on the bill. */
+staffRouter.post(
+  '/activities',
+  validate({ body: createActivitySchema }),
+  async (req, res) => {
+    const { body } = getValidated<{ body: CreateActivityInput }>(req)
+    const activity = await activitiesService.create(body)
+
+    res.status(201).json({ data: activity })
+  },
+)
+
+/** Changes an activity. */
+staffRouter.patch(
+  '/activities/:id',
+  validate({ params: activityIdParamsSchema, body: updateActivitySchema }),
+  async (req, res) => {
+    const { params, body } = getValidated<{
+      params: ActivityIdParams
+      body: UpdateActivityInput
+    }>(req)
+
+    res.json({ data: await activitiesService.update(params.id, body) })
   },
 )
 

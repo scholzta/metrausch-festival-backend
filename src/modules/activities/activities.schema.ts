@@ -9,6 +9,12 @@ export const listActivitiesQuerySchema = z.object({
 
 export type ListActivitiesQuery = z.infer<typeof listActivitiesQuerySchema>
 
+export const activityIdParamsSchema = z.object({
+  id: z.uuid(),
+})
+
+export type ActivityIdParams = z.infer<typeof activityIdParamsSchema>
+
 export const createActivitySchema = z.object({
   title: z.string().min(1, 'An activity needs a title').max(120).trim(),
   category: z.string().max(64).trim().optional(),
@@ -19,3 +25,8 @@ export const createActivitySchema = z.object({
 })
 
 export type CreateActivityInput = z.infer<typeof createActivitySchema>
+
+/** A change to an activity. Anything left out stays as it was. */
+export const updateActivitySchema = createActivitySchema.partial()
+
+export type UpdateActivityInput = z.infer<typeof updateActivitySchema>

@@ -36,3 +36,8 @@ export const createBandSchema = z.object({
 })
 
 export type CreateBandInput = z.infer<typeof createBandSchema>
+
+/** A change to a band. Anything left out stays as it was. */
+export const updateBandSchema = createBandSchema.partial()
+
+export type UpdateBandInput = z.infer<typeof updateBandSchema>
