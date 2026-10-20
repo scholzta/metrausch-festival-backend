@@ -28,6 +28,21 @@ enum Role {
   ADMIN
 }
 
+/// A question and its answer, in the order they are shown.
+model FaqItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  question    String
+  answer      String
+  /// Where it sits in the list. Lower comes first.
+  position    Int      @default(0)
+  isPublished Boolean  @default(true) @map("is_published")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamp(3)
+
+  @@index([position])
+  @@map("faq_items")
+}
+
 /// A kind of ticket that can be bought. The staff may add their own.
 model TicketKind {
   id          String   @id @default(uuid()) @db.Uuid

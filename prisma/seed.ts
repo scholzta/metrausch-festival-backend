@@ -307,6 +307,53 @@ const TICKET_KINDS = [
   },
 ]
 
+/**
+ * The questions people ask most. The staff may add more and drag them into
+ * a different order.
+ */
+const FAQ_ITEMS = [
+  {
+    question: 'Where is the festival?',
+    answer:
+      'Metrausch is held in the woods near Packebusch. The gates open at the end of the road, marked by lanterns from the main car park.',
+  },
+  {
+    question: 'What time do the stages open?',
+    answer:
+      'The main stage opens on the Thursday at four in the afternoon and runs until four in the morning. The other stages follow a little later.',
+  },
+  {
+    question: 'How old do I have to be?',
+    answer:
+      'You must be eighteen or over to come to the festival. Bring identification — we check at the gate, and a ticket can only be used by the guest named on it.',
+  },
+  {
+    question: 'Can I get a refund?',
+    answer:
+      'Tickets can be returned up to fourteen days before the festival, and the money comes back to the card you paid with.',
+  },
+  {
+    question: 'Is there food and drink?',
+    answer:
+      'There is a food market in the campground from noon every day, with stalls from local kitchens, and a bar at the tavern that keeps going all night.',
+  },
+  {
+    question: 'Can I camp on site?',
+    answer:
+      'Yes. The campground is open for the whole festival, and a place in a tent comes with every weekend ticket. Bring a sleeping bag and a torch.',
+  },
+  {
+    question: 'What can I not bring?',
+    answer:
+      'No glass, no weapons, and nothing that will not fit in your bag. There is a cloakroom and a left-luggage tent by the gate.',
+  },
+  {
+    question: 'Is there a lost and found?',
+    answer:
+      'Yes, in the tavern, where anything found is kept for the length of the festival.',
+  },
+]
+
 async function main() {
   console.info('Seeding database...')
 
@@ -452,9 +499,35 @@ async function main() {
     }
   }
 
+  // The questions, matched by their text. A question the staff has moved
+  // keeps its place; a new one goes to the end of the list.
+  for (const item of FAQ_ITEMS) {
+    const existing = await prisma.faqItem.findFirst({
+      where: { question: item.question },
+      select: { id: true },
+    })
+
+    if (existing) {
+      await prisma.faqItem.update({
+        where: { id: existing.id },
+        data: { answer: item.answer },
+      })
+    } else {
+      const last = await prisma.faqItem.findFirst({
+        orderBy: { position: 'desc' },
+        select: { position: true },
+      })
+
+      await prisma.faqItem.create({
+        data: { ...item, position: (last?.position ?? -1) + 1 },
+      })
+    }
+  }
+
   console.info(
     `Seeded ${BANDS.length} bands, ${ACTIVITIES.length} activities, ` +
-      `${BAND_SLOTS.length + ACTIVITY_SLOTS.length} timetable slots and ${MERCH.length} merch items.`,
+      `${BAND_SLOTS.length + ACTIVITY_SLOTS.length} timetable slots, ` +
+      `${MERCH.length} merch items and ${FAQ_ITEMS.length} questions.`,
   )
   console.info(
     `Seeded ${SEED_USERS.length} accounts (password "${SEED_PASSWORD}"): ` +

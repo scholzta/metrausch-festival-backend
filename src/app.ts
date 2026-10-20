@@ -12,6 +12,7 @@ import { activitiesRouter } from './modules/activities/activities.routes.ts'
 import { adminRouter } from './modules/admin/admin.routes.ts'
 import { authRouter } from './modules/auth/auth.routes.ts'
 import { bandsRouter } from './modules/bands/bands.routes.ts'
+import { faqRouter } from './modules/faq/faq.routes.ts'
 import { healthRouter } from './modules/health/health.routes.ts'
 import { locationsRouter } from './modules/locations/locations.routes.ts'
 import { merchRouter } from './modules/merch/merch.routes.ts'
@@ -87,6 +88,7 @@ export function createApp(): Express {
   app.use('/api/activities', activitiesRouter)
   app.use('/api/locations', locationsRouter)
   app.use('/api/merch', merchRouter)
+  app.use('/api/faq', faqRouter)
   app.use('/api/orders', ordersRouter)
   app.use('/api/tickets', ticketsRouter)
 
