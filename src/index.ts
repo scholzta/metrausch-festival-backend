@@ -14,6 +14,21 @@ const server = app.listen(env.PORT, env.HOST, () => {
   )
 })
 
+// Without this, a port that is already taken is swallowed and the process
+// sits there answering nothing.
+server.on('error', (error: NodeJS.ErrnoException) => {
+  if (error.code === 'EADDRINUSE') {
+    logger.fatal(
+      { port: env.PORT },
+      'That port is already in use. Stop whatever is using it, or set PORT.',
+    )
+    process.exit(1)
+  }
+
+  logger.fatal({ error }, 'The server could not start')
+  process.exit(1)
+})
+
 let shuttingDown = false
 
 async function shutdown(signal: string): Promise<void> {

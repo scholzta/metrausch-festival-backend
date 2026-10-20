@@ -7,11 +7,15 @@ import { pinoHttp } from 'pino-http'
 import { env } from './config/env.ts'
 import { logger } from './config/logger.ts'
 import { errorHandler, notFoundHandler } from './middleware/error-handler.ts'
+import { attachUser } from './middleware/auth.ts'
 import { activitiesRouter } from './modules/activities/activities.routes.ts'
+import { adminRouter } from './modules/admin/admin.routes.ts'
+import { authRouter } from './modules/auth/auth.routes.ts'
 import { bandsRouter } from './modules/bands/bands.routes.ts'
 import { healthRouter } from './modules/health/health.routes.ts'
 import { locationsRouter } from './modules/locations/locations.routes.ts'
 import { merchRouter } from './modules/merch/merch.routes.ts'
+import { staffRouter } from './modules/staff/staff.routes.ts'
 import { timetableRouter } from './modules/timetable/timetable.routes.ts'
 
 export function createApp(): Express {
@@ -40,6 +44,9 @@ export function createApp(): Express {
     }),
   )
 
+  // Sign the request in if a session token is present.
+  app.use(attachUser)
+
   app.use(
     rateLimit({
       windowMs: env.RATE_LIMIT_WINDOW_MS,
@@ -60,6 +67,9 @@ export function createApp(): Express {
   })
 
   app.use('/api/health', healthRouter)
+  app.use('/api/auth', authRouter)
+  app.use('/api/admin', adminRouter)
+  app.use('/api/staff', staffRouter)
   app.use('/api/bands', bandsRouter)
   app.use('/api/timetable', timetableRouter)
   app.use('/api/activities', activitiesRouter)

@@ -2,7 +2,8 @@ import 'dotenv/config'
 
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../src/generated/prisma/client.ts'
-import { LocationType } from '../src/generated/prisma/enums.ts'
+import { LocationType, Role } from '../src/generated/prisma/enums.ts'
+import { hashPassword } from '../src/modules/auth/password.ts'
 
 const adapter = new PrismaPg({
   connectionString:
@@ -232,6 +233,30 @@ const ACTIVITY_SLOTS: Array<
   ['food-market', 'saturday', 12, 480, LocationType.CAMPGROUND],
 ]
 
+/**
+ * One account of each role, so the role gates can be tried out. The
+ * password is the same for all three; it is a demo account, not a secret.
+ */
+const SEED_PASSWORD = 'metrausch2027'
+
+const SEED_USERS = [
+  {
+    email: 'admin@metrausch.de',
+    fullName: 'Tjark',
+    role: Role.ADMIN,
+  },
+  {
+    email: 'moderator@metrausch.de',
+    fullName: 'Ilva Moderator',
+    role: Role.MODERATOR,
+  },
+  {
+    email: 'guest@metrausch.de',
+    fullName: 'Guest Guestson',
+    role: Role.USER,
+  },
+]
+
 async function main() {
   console.info('Seeding database...')
 
@@ -243,6 +268,28 @@ async function main() {
   await prisma.activity.deleteMany()
   await prisma.band.deleteMany()
   await prisma.merchItem.deleteMany()
+
+  // Only the demo accounts are replaced; any real account is left alone.
+  await prisma.session.deleteMany({
+    where: { user: { email: { in: SEED_USERS.map((user) => user.email) } } },
+  })
+  await prisma.account.deleteMany({
+    where: { user: { email: { in: SEED_USERS.map((user) => user.email) } } },
+  })
+  await prisma.user.deleteMany({
+    where: { email: { in: SEED_USERS.map((user) => user.email) } },
+  })
+
+  for (const user of SEED_USERS) {
+    await prisma.user.create({
+      data: {
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role,
+        passwordHash: await hashPassword(SEED_PASSWORD),
+      },
+    })
+  }
 
   const bandIds = new Map<string, string>()
   for (const band of BANDS) {
@@ -303,6 +350,10 @@ async function main() {
   console.info(
     `Seeded ${BANDS.length} bands, ${ACTIVITIES.length} activities, ` +
       `${BAND_SLOTS.length + ACTIVITY_SLOTS.length} timetable slots and ${MERCH.length} merch items.`,
+  )
+  console.info(
+    `Seeded ${SEED_USERS.length} accounts (password "${SEED_PASSWORD}"): ` +
+      SEED_USERS.map((user) => `${user.email} [${user.role}]`).join(', '),
   )
 }
 

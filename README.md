@@ -84,6 +84,79 @@ Example:
 curl 'http://localhost:3000/api/timetable?location=MAIN_STAGE&from=2026-07-23'
 ```
 
+### Authentication
+
+| Method | Path                        | Who       | Description                        |
+| ------ | --------------------------- | --------- | ---------------------------------- |
+| `POST` | `/api/auth/register`        | anyone    | Create an account, returns a token |
+| `POST` | `/api/auth/login`           | anyone    | Sign in, returns a token           |
+| `POST` | `/api/auth/logout`          | signed in | End the session                    |
+| `GET`  | `/api/auth/me`              | signed in | The current user                   |
+| `GET`  | `/api/auth/providers`       | anyone    | Which sign-in methods are on       |
+| `GET`  | `/api/auth/google`          | anyone    | Start a Google sign-in             |
+| `GET`  | `/api/auth/google/callback` | anyone    | Google's return                    |
+
+| Method  | Path                        | Who                 | Description                      |
+| ------- | --------------------------- | ------------------- | -------------------------------- |
+| `GET`   | `/api/admin/users`          | admin               | Every account                    |
+| `PATCH` | `/api/admin/users/:id/role` | admin               | Change someone's role            |
+| `GET`   | `/api/admin/stats`          | admin               | A few numbers                    |
+| `GET`   | `/api/staff/check-in`       | moderator and admin | Gate and merch counters          |
+| `GET`   | `/api/staff/arrivals`       | moderator and admin | The last people through the gate |
+
+Send the session token as `Authorization: Bearer <token>` on every request
+after signing in.
+
+#### Roles
+
+`Role` is `USER`, `MODERATOR` or `ADMIN`.
+
+- **USER** — tickets, favourites and orders
+- **MODERATOR** — also works the gate: check-in and merch pickup
+- **ADMIN** — also sees every account and may change anyone's role
+
+Roles are enforced on the server. The frontend only decides what to show; a
+request that is not allowed is refused with a `403`.
+
+#### How a session works
+
+`POST /api/auth/login` creates a `Session` row holding the **SHA-256 hash**
+of a random token, and returns the token itself. The token goes to the
+client; only the hash is kept, so a copy of the database is not a set of
+valid sessions. `POST /api/auth/logout` deletes the row, which signs that
+token out everywhere it was used.
+
+Passwords are hashed with bcrypt (cost 12). The hash is optional, because an
+account that only signs in with Google has none.
+
+#### Google sign-in
+
+The standard OAuth 2.0 authorisation code flow, done with plain `fetch` — no
+extra dependency:
+
+1. `GET /api/auth/google` sets a `state` cookie and redirects to Google.
+2. Google returns to `GET /api/auth/google/callback`, where the `state` is
+   checked against the cookie.
+3. The code is traded for an access token, and the profile is read.
+4. The Google account is linked to a user with the same email, or a new
+   account is created with no password.
+5. The browser is redirected to `FRONTEND_URL/auth/callback?token=…`, where
+   the frontend stores the token and signs the visitor in.
+
+To switch it on:
+
+1. Open <https://console.cloud.google.com/apis/credentials>
+2. Create an OAuth client of type **Web application**
+3. Add `http://localhost:3000/api/auth/google/callback` as a redirect URI
+4. Put the client id and secret in `.env`:
+
+```bash
+GOOGLE_CLIENT_ID=xxxxx.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=xxxxx
+```
+
+The Google button is hidden until they are set.
+
 ## Data model
 
 The schema in `prisma/schema.prisma` is the source of truth.
@@ -94,11 +167,24 @@ The schema in `prisma/schema.prisma` is the source of truth.
 | `Activity`       | Non-music programme: yoga, food market, workshops   |
 | `TimetableSlot`  | A band or activity scheduled at a location and time |
 | `User`           | Account with `USER` / `MODERATOR` / `ADMIN` roles   |
+| `Session`        | A signed-in session; only the token hash is stored  |
+| `Account`        | A sign-in method linked to a user, such as Google   |
 | `Order`          | A purchase, holding a total and its tickets/merch   |
 | `Ticket`         | Ticket with a QR hash and check-in state            |
 | `MerchItem`      | Merch catalogue with sizes and price in cents       |
 | `OrderMerchItem` | Merch line item with pickup status                  |
 | `UserFavorite`   | Favourite timetable slots (composite primary key)   |
+
+### Demo accounts
+
+The seed creates one account of each role, all with the password
+`metrausch2027`:
+
+| Email                    | Role        | Can do                       |
+| ------------------------ | ----------- | ---------------------------- |
+| `admin@metrausch.de`     | `ADMIN`     | Everything, including roles  |
+| `moderator@metrausch.de` | `MODERATOR` | The gate and merch pickup    |
+| `guest@metrausch.de`     | `USER`      | Their own tickets and orders |
 
 Enums: `LocationType`, `TicketType`, `Role`, `MerchPickupStatus`.
 
@@ -118,14 +204,18 @@ src/
 ├── lib/
 │   └── app-error.ts
 ├── middleware/
+│   ├── auth.ts     # attachUser, requireAuth, requireRole
 │   ├── error-handler.ts
 │   └── validate.ts  # Zod request validation
 ├── modules/        # one folder per resource
 │   ├── activities/
+│   ├── admin/      # admin only
+│   ├── auth/       # sign in, sessions, Google
 │   ├── bands/
 │   ├── health/
 │   ├── locations/
 │   ├── merch/
+│   ├── staff/      # moderators and admins
 │   └── timetable/
 ├── app.ts          # Express app factory
 └── index.ts        # process entry point
