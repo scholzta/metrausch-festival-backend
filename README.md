@@ -76,7 +76,9 @@ optional `{ "meta": ... }` for pagination; errors use
 | `GET`  | `/api/timetable`    | Schedule. Query: `location`, `from`, `to`, paging   |
 | `GET`  | `/api/activities`   | Activities. Query: `category`, `search`             |
 | `GET`  | `/api/locations`    | The stages, with descriptions and slot counts       |
-| `GET`  | `/api/merch`        | Active merch items                                  |
+| `GET`  | `/api/merch`        | The wares on sale                                   |
+| `POST` | `/api/orders`       | signed in                                           | Place an order  |
+| `GET`  | `/api/orders`       | signed in                                           | Your own orders |
 
 Example:
 
@@ -96,18 +98,23 @@ curl 'http://localhost:3000/api/timetable?location=MAIN_STAGE&from=2026-07-23'
 | `GET`  | `/api/auth/google`          | anyone    | Start a Google sign-in             |
 | `GET`  | `/api/auth/google/callback` | anyone    | Google's return                    |
 
-| Method  | Path                        | Who                 | Description                      |
-| ------- | --------------------------- | ------------------- | -------------------------------- |
-| `GET`   | `/api/admin/users`          | admin               | Every account                    |
-| `PATCH` | `/api/admin/users/:id/role` | admin               | Change someone's role            |
-| `GET`   | `/api/admin/stats`          | admin               | A few numbers                    |
-| `GET`   | `/api/staff/check-in`       | moderator and admin | Gate and merch counters          |
-| `GET`   | `/api/staff/arrivals`       | moderator and admin | The last people through the gate |
-| `GET`   | `/api/staff/options`        | moderator and admin | Acts and activities to pick from |
-| `POST`  | `/api/staff/bands`          | moderator and admin | Put a new act on the bill        |
-| `POST`  | `/api/staff/activities`     | moderator and admin | Put a new activity on the bill   |
-| `POST`  | `/api/staff/slots`          | moderator and admin | Schedule something               |
-| `POST`  | `/api/staff/uploads`        | moderator and admin | Upload a picture                 |
+| Method  | Path                         | Who                 | Description                      |
+| ------- | ---------------------------- | ------------------- | -------------------------------- |
+| `GET`   | `/api/admin/users`           | admin               | Every account                    |
+| `PATCH` | `/api/admin/users/:id/role`  | admin               | Change someone's role            |
+| `GET`   | `/api/admin/stats`           | admin               | A few numbers                    |
+| `GET`   | `/api/staff/check-in`        | moderator and admin | Gate and merch counters          |
+| `GET`   | `/api/staff/arrivals`        | moderator and admin | The last people through the gate |
+| `GET`   | `/api/staff/options`         | moderator and admin | Acts and activities to pick from |
+| `POST`  | `/api/staff/bands`           | moderator and admin | Put a new act on the bill        |
+| `POST`  | `/api/staff/activities`      | moderator and admin | Put a new activity on the bill   |
+| `POST`  | `/api/staff/slots`           | moderator and admin | Schedule something               |
+| `GET`   | `/api/staff/merch`           | moderator and admin | Everything on the stall          |
+| `POST`  | `/api/staff/merch`           | moderator and admin | Put a new ware on the stall      |
+| `PATCH` | `/api/staff/merch/:id`       | moderator and admin | Change a ware, or take it down   |
+| `GET`   | `/api/staff/orders`          | moderator and admin | Every order                      |
+| `PATCH` | `/api/staff/order-items/:id` | moderator and admin | Mark a line collected            |
+| `POST`  | `/api/staff/uploads`         | moderator and admin | Upload a picture                 |
 
 Send the session token as `Authorization: Bearer <token>` on every request
 after signing in.
@@ -135,6 +142,28 @@ Moderators and admins can build the line-up and the timetable from the
 A slot must name a band or an activity, never both, and must end after it
 starts. If something else is already in that place at that time, the request
 is refused with a `409` rather than quietly double-booking the stage.
+
+#### The stall
+
+A ware may be offered in several sizes and several colours. Both are lists of
+free text, so a shop can sell a `Forest Hoodie` in `Moss`, `Oxblood` and
+`Charcoal` without a size or colour table to maintain. An item with neither
+is simply one thing in one colour.
+
+`POST /api/staff/merch` puts a new ware on the stall, and
+`PATCH /api/staff/merch/:id` changes one or takes it down.
+
+#### Orders
+
+Nothing is taken when a basket is filled. `POST /api/orders` places an order,
+and the price always comes from the stall rather than from the basket, so a
+client cannot talk the shop into a different price. A size or colour that is
+not offered is refused, and two lines of the same thing in the same size and
+colour are counted as one.
+
+An order line is `PENDING` until it is handed over at the stall, which a
+moderator does with `PATCH /api/staff/order-items/:id`. That is the whole
+payment flow: pay on collection.
 
 #### Pictures
 

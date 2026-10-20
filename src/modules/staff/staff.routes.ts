@@ -16,6 +16,22 @@ import {
   type CreateBandInput,
 } from '../bands/bands.schema.ts'
 import {
+  createMerchSchema,
+  merchIdParamsSchema,
+  updateMerchSchema,
+  type CreateMerchInput,
+  type MerchIdParams,
+  type UpdateMerchInput,
+} from '../merch/merch.schema.ts'
+import { merchService } from '../merch/merch.service.ts'
+import {
+  orderItemIdParamsSchema,
+  updatePickupSchema,
+  type OrderItemIdParams,
+  type UpdatePickupInput,
+} from '../orders/orders.schema.ts'
+import { ordersService } from '../orders/orders.service.ts'
+import {
   createSlotSchema,
   type CreateSlotInput,
 } from '../timetable/timetable.schema.ts'
@@ -116,6 +132,62 @@ staffRouter.post(
         size: file.size,
       },
     })
+  },
+)
+
+/** Everything on the stall, including what has been taken down. */
+staffRouter.get('/merch', async (_req, res) => {
+  res.json({ data: await merchService.listAll() })
+})
+
+/** Puts a new ware on the stall. */
+staffRouter.post(
+  '/merch',
+  validate({ body: createMerchSchema }),
+  async (req, res) => {
+    const { body } = getValidated<{ body: CreateMerchInput }>(req)
+    const item = await merchService.create(body)
+
+    res.status(201).json({ data: item })
+  },
+)
+
+/** Changes a ware. */
+staffRouter.patch(
+  '/merch/:id',
+  validate({ params: merchIdParamsSchema, body: updateMerchSchema }),
+  async (req, res) => {
+    const { params, body } = getValidated<{
+      params: MerchIdParams
+      body: UpdateMerchInput
+    }>(req)
+
+    res.json({ data: await merchService.update(params.id, body) })
+  },
+)
+
+/** The orders waiting to be picked up. */
+staffRouter.get('/orders', async (_req, res) => {
+  res.json({ data: await ordersService.listAll() })
+})
+
+/** Marks one line of an order as collected. */
+staffRouter.patch(
+  '/order-items/:id',
+  validate({ params: orderItemIdParamsSchema, body: updatePickupSchema }),
+  async (req, res) => {
+    const { params, body } = getValidated<{
+      params: OrderItemIdParams
+      body: UpdatePickupInput
+    }>(req)
+
+    const item = await ordersService.setPickupStatus(
+      params.id,
+      body.pickupStatus,
+      req.user!.id,
+    )
+
+    res.json({ data: item })
   },
 )
 

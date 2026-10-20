@@ -64,14 +64,15 @@ model Band {
 }
 
 model MerchItem {
-  id             String           @id @default(uuid()) @db.Uuid
-  name           String
-  description    String?
-  priceCents     Int              @map("price_cents")
-  imageUrl       String?          @map("image_url")
-  availableSizes String[]         @map("available_sizes")
-  isActive       Boolean          @default(true) @map("is_active")
-  orderItems     OrderMerchItem[]
+  id              String           @id @default(uuid()) @db.Uuid
+  name            String
+  description     String?
+  priceCents      Int              @map("price_cents")
+  imageUrl        String?          @map("image_url")
+  availableSizes  String[]         @map("available_sizes")
+  availableColors String[]         @map("available_colors") @default([])
+  isActive        Boolean          @default(true) @map("is_active")
+  orderItems      OrderMerchItem[]
 
   @@map("merch_items")
 }
@@ -93,6 +94,7 @@ model OrderMerchItem {
   orderId        String            @map("order_id") @db.Uuid
   merchId        String            @map("merch_id") @db.Uuid
   selectedSize   String?           @map("selected_size")
+  selectedColor  String?           @map("selected_color")
   quantity       Int               @default(1)
   pickupStatus   MerchPickupStatus @default(PENDING) @map("pickup_status")
   collectedAt    DateTime?         @map("collected_at") @db.Timestamp(3)

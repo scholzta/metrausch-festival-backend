@@ -1,14 +1,10 @@
 import { Router } from 'express'
 
-import { prisma } from '../../db/prisma.ts'
+import { merchService } from './merch.service.ts'
 
 export const merchRouter = Router()
 
+/** The wares on sale. */
 merchRouter.get('/', async (_req, res) => {
-  const items = await prisma.merchItem.findMany({
-    where: { isActive: true },
-    orderBy: { name: 'asc' },
-  })
-
-  res.json({ data: items })
+  res.json({ data: await merchService.listActive() })
 })

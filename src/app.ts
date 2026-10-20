@@ -15,6 +15,7 @@ import { bandsRouter } from './modules/bands/bands.routes.ts'
 import { healthRouter } from './modules/health/health.routes.ts'
 import { locationsRouter } from './modules/locations/locations.routes.ts'
 import { merchRouter } from './modules/merch/merch.routes.ts'
+import { ordersRouter } from './modules/orders/orders.routes.ts'
 import { staffRouter } from './modules/staff/staff.routes.ts'
 import { timetableRouter } from './modules/timetable/timetable.routes.ts'
 
@@ -85,6 +86,7 @@ export function createApp(): Express {
   app.use('/api/activities', activitiesRouter)
   app.use('/api/locations', locationsRouter)
   app.use('/api/merch', merchRouter)
+  app.use('/api/orders', ordersRouter)
 
   app.use(notFoundHandler)
   app.use(errorHandler)
