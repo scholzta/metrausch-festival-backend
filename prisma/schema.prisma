@@ -104,6 +104,9 @@ model OrderMerchItem {
   selectedSize   String?           @map("selected_size")
   selectedColor  String?           @map("selected_color")
   quantity       Int               @default(1)
+  /// Whether the money has been taken.
+  isPaid         Boolean           @default(false) @map("is_paid")
+  paidAt         DateTime?         @map("paid_at") @db.Timestamp(3)
   pickupStatus   MerchPickupStatus @default(PENDING) @map("pickup_status")
   collectedAt    DateTime?         @map("collected_at") @db.Timestamp(3)
   collectedByMod String?           @map("collected_by_mod") @db.Uuid

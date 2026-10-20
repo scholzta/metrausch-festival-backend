@@ -1,5 +1,6 @@
 import { prisma } from '../../db/prisma.ts'
 import { type Prisma } from '../../generated/prisma/client.ts'
+import type { LocationType } from '../../generated/prisma/enums.ts'
 import { AppError } from '../../lib/app-error.ts'
 import type { CreateSlotInput, ListTimetableQuery } from './timetable.schema.ts'
 
@@ -38,6 +39,67 @@ export const timetableService = {
         endTime: input.endTime,
         bandId: input.bandId,
         activityId: input.activityId,
+      },
+      include: { band: true, activity: true },
+    })
+  },
+
+  /**
+   * Moves a slot to another time or place. The band or the activity it
+   * holds stays as it is.
+   */
+  async update(
+    id: string,
+    input: {
+      location?: LocationType
+      startTime?: Date
+      endTime?: Date
+    },
+  ) {
+    const existing = await prisma.timetableSlot.findUnique({
+      where: { id },
+      select: { id: true, startTime: true, endTime: true, location: true },
+    })
+
+    if (!existing) {
+      throw AppError.notFound('That slot is not on the timetable')
+    }
+
+    const startTime = input.startTime ?? existing.startTime
+    const endTime = input.endTime ?? existing.endTime
+
+    if (endTime.getTime() <= startTime.getTime()) {
+      throw new AppError(
+        400,
+        'The slot must end after it starts',
+        'INVALID_SLOT',
+      )
+    }
+
+    const clash = await prisma.timetableSlot.findFirst({
+      where: {
+        id: { not: id },
+        location: input.location ?? existing.location,
+        startTime: { lt: endTime },
+        endTime: { gt: startTime },
+      },
+      select: { id: true },
+    })
+
+    if (clash) {
+      throw new AppError(
+        409,
+        'Something else is already in that place at that time',
+        'SLOT_TAKEN',
+      )
+    }
+
+    return prisma.timetableSlot.update({
+      where: { id },
+      data: {
+        ...(input.location === undefined ? {} : { location: input.location }),
+        ...(input.startTime === undefined ? {} : { startTime }),
+        ...(input.endTime === undefined ? {} : { endTime }),
       },
       include: { band: true, activity: true },
     })

@@ -47,3 +47,26 @@ export const createSlotSchema = z
   )
 
 export type CreateSlotInput = z.infer<typeof createSlotSchema>
+
+/** A change to a slot: when it is, and where. */
+export const updateSlotSchema = z
+  .object({
+    location: z.enum(LocationType).optional(),
+    startTime: z.coerce.date().optional(),
+    endTime: z.coerce.date().optional(),
+  })
+  .refine(
+    (slot) =>
+      slot.location !== undefined ||
+      slot.startTime !== undefined ||
+      slot.endTime !== undefined,
+    { message: 'Nothing to change' },
+  )
+
+export type UpdateSlotInput = z.infer<typeof updateSlotSchema>
+
+export const slotIdParamsSchema = z.object({
+  id: z.uuid(),
+})
+
+export type SlotIdParams = z.infer<typeof slotIdParamsSchema>

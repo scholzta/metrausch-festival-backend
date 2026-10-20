@@ -117,9 +117,15 @@ curl 'http://localhost:3000/api/timetable?location=MAIN_STAGE&from=2026-07-23'
 | `POST`  | `/api/staff/activities`      | moderator and admin | Put a new activity on the bill   |
 | `PATCH` | `/api/staff/activities/:id`  | moderator and admin | Change an activity               |
 | `POST`  | `/api/staff/slots`           | moderator and admin | Schedule something               |
+| `PATCH` | `/api/staff/slots/:id`       | moderator and admin | Move a slot                      |
 | `GET`   | `/api/staff/merch`           | moderator and admin | Everything on the stall          |
 | `POST`  | `/api/staff/merch`           | moderator and admin | Put a new ware on the stall      |
 | `PATCH` | `/api/staff/merch/:id`       | moderator and admin | Change a ware, or take it down   |
+| `GET`   | `/api/staff/ticket-orders`   | moderator and admin | Every order of tickets           |
+| `GET`   | `/api/staff/merch-orders`    | moderator and admin | Every order of wares             |
+| `PATCH` | `/api/staff/merch-items/:id` | moderator and admin | Tick a line of a merch order     |
+| `GET`   | `/api/staff/tickets`         | moderator and admin | Every ticket                     |
+| `PATCH` | `/api/staff/tickets/:id`     | moderator and admin | Tick a ticket off                |
 | `GET`   | `/api/staff/orders`          | moderator and admin | Every order                      |
 | `PATCH` | `/api/staff/order-items/:id` | moderator and admin | Mark a line collected            |
 | `POST`  | `/api/staff/uploads`         | moderator and admin | Upload a picture                 |

@@ -1,6 +1,7 @@
 import { Router } from 'express'
 
 import { prisma } from '../../db/prisma.ts'
+import { env } from '../../config/env.ts'
 import { AppError } from '../../lib/app-error.ts'
 import { requireRole } from '../../middleware/auth.ts'
 import { getValidated, validate } from '../../middleware/validate.ts'
@@ -60,9 +61,20 @@ import {
 import { ticketsService } from '../tickets/tickets.service.ts'
 import {
   createSlotSchema,
+  slotIdParamsSchema,
+  updateSlotSchema,
   type CreateSlotInput,
+  type SlotIdParams,
+  type UpdateSlotInput,
 } from '../timetable/timetable.schema.ts'
 import { timetableService } from '../timetable/timetable.service.ts'
+import { staffOrdersService } from './staff-orders.service.ts'
+import {
+  updateMerchItemFlagsSchema,
+  merchItemIdParamsSchema,
+  type MerchItemIdParams,
+  type UpdateMerchItemFlagsInput,
+} from './merch-item-flags.schema.ts'
 import { uploadImage, uploadPath } from './uploads.ts'
 
 export const staffRouter = Router()
@@ -288,6 +300,37 @@ staffRouter.patch(
   },
 )
 
+/** Every order that holds tickets. */
+staffRouter.get('/ticket-orders', async (_req, res) => {
+  res.json({
+    data: await staffOrdersService.ticketOrders(env.MINIMUM_AGE),
+  })
+})
+
+/** Every order that holds merch. */
+staffRouter.get('/merch-orders', async (_req, res) => {
+  res.json({ data: await staffOrdersService.merchOrders() })
+})
+
+/** Ticks a line of a merch order: paid for, and handed over. */
+staffRouter.patch(
+  '/merch-items/:id',
+  validate({
+    params: merchItemIdParamsSchema,
+    body: updateMerchItemFlagsSchema,
+  }),
+  async (req, res) => {
+    const { params, body } = getValidated<{
+      params: MerchItemIdParams
+      body: UpdateMerchItemFlagsInput
+    }>(req)
+
+    const item = await staffOrdersService.setMerchItemFlags(params.id, body)
+
+    res.json({ data: item })
+  },
+)
+
 /** Everything on the stall, including what has been taken down. */
 staffRouter.get('/merch', async (_req, res) => {
   res.json({ data: await merchService.listAll() })
@@ -395,5 +438,19 @@ staffRouter.post(
     const slot = await timetableService.create(body)
 
     res.status(201).json({ data: slot })
+  },
+)
+
+/** Moves a slot to another time or place. */
+staffRouter.patch(
+  '/slots/:id',
+  validate({ params: slotIdParamsSchema, body: updateSlotSchema }),
+  async (req, res) => {
+    const { params, body } = getValidated<{
+      params: SlotIdParams
+      body: UpdateSlotInput
+    }>(req)
+
+    res.json({ data: await timetableService.update(params.id, body) })
   },
 )
