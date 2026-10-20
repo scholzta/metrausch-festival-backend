@@ -28,13 +28,21 @@ enum Role {
   ADMIN
 }
 
-enum TicketType {
-  SUPPORTER
-  FULL_FESTIVAL
-  WEEKEND
-  DAY_PASS_THU
-  DAY_PASS_FRI
-  DAY_PASS_SAT
+/// A kind of ticket that can be bought. The staff may add their own.
+model TicketKind {
+  id          String   @id @default(uuid()) @db.Uuid
+  slug        String   @unique
+  name        String
+  description String?
+  priceCents  Int      @map("price_cents")
+  /// The days of the festival this ticket covers, counted from Thursday.
+  validDays   Int[]    @map("valid_days")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamp(3)
+  tickets     Ticket[]
+
+  @@map("ticket_kinds")
 }
 
 model Activity {
@@ -107,10 +115,15 @@ model OrderMerchItem {
 }
 
 model Ticket {
-  id          String     @id @default(uuid()) @db.Uuid
-  orderId     String     @map("order_id") @db.Uuid
-  userId      String     @map("user_id") @db.Uuid
-  type        TicketType
+  id       String     @id @default(uuid()) @db.Uuid
+  orderId  String     @map("order_id") @db.Uuid
+  userId   String     @map("user_id") @db.Uuid
+  kindId   String     @map("kind_id") @db.Uuid
+  kind     TicketKind @relation(fields: [kindId], references: [id], onDelete: Restrict)
+  /// Who the ticket is for. Filled in after the ticket is bought.
+  guestName String? @map("guest_name")
+  /// The day the guest was born, so their age can be checked at the gate.
+  guestBirthdate DateTime? @map("guest_birthdate") @db.Date
   qrCodeHash  String     @unique @map("qr_code_hash")
   isCheckedIn Boolean    @default(false) @map("is_checked_in")
   checkedInAt DateTime?  @map("checked_in_at") @db.Timestamp(3)
@@ -118,7 +131,11 @@ model Ticket {
   order       Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
   user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   checkedInByUser User?   @relation("CheckedInBy", fields: [checkedInBy], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamp(3)
 
+  @@index([userId])
+  @@index([kindId])
+  @@index([orderId])
   @@map("tickets")
 }
 

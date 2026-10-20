@@ -66,19 +66,23 @@ All responses are JSON. Successful responses use `{ "data": ... }` with an
 optional `{ "meta": ... }` for pagination; errors use
 `{ "error": { "code", "message", "details?" } }`.
 
-| Method | Path                | Description                                         |
-| ------ | ------------------- | --------------------------------------------------- |
-| `GET`  | `/`                 | API banner                                          |
-| `GET`  | `/api/health`       | Liveness + database check (`200` / `503`)           |
-| `GET`  | `/api/bands`        | Lineup. Query: `genre`, `search`, `limit`, `offset` |
-| `GET`  | `/api/bands/genres` | Genre list with band counts                         |
-| `GET`  | `/api/bands/:id`    | Single band with its timetable slots                |
-| `GET`  | `/api/timetable`    | Schedule. Query: `location`, `from`, `to`, paging   |
-| `GET`  | `/api/activities`   | Activities. Query: `category`, `search`             |
-| `GET`  | `/api/locations`    | The stages, with descriptions and slot counts       |
-| `GET`  | `/api/merch`        | The wares on sale                                   |
-| `POST` | `/api/orders`       | signed in                                           | Place an order  |
-| `GET`  | `/api/orders`       | signed in                                           | Your own orders |
+| Method  | Path                    | Description                                         |
+| ------- | ----------------------- | --------------------------------------------------- |
+| `GET`   | `/`                     | API banner                                          |
+| `GET`   | `/api/health`           | Liveness + database check (`200` / `503`)           |
+| `GET`   | `/api/bands`            | Lineup. Query: `genre`, `search`, `limit`, `offset` |
+| `GET`   | `/api/bands/genres`     | Genre list with band counts                         |
+| `GET`   | `/api/bands/:id`        | Single band with its timetable slots                |
+| `GET`   | `/api/timetable`        | Schedule. Query: `location`, `from`, `to`, paging   |
+| `GET`   | `/api/activities`       | Activities. Query: `category`, `search`             |
+| `GET`   | `/api/locations`        | The stages, with descriptions and slot counts       |
+| `GET`   | `/api/merch`            | The wares on sale                                   |
+| `GET`   | `/api/tickets/kinds`    | The kinds of ticket on sale                         |
+| `POST`  | `/api/tickets/purchase` | signed in                                           | Buy tickets       |
+| `GET`   | `/api/tickets/mine`     | signed in                                           | Your own tickets  |
+| `PATCH` | `/api/tickets/:id`      | signed in                                           | Say who it is for |
+| `POST`  | `/api/orders`           | signed in                                           | Place an order    |
+| `GET`   | `/api/orders`           | signed in                                           | Your own orders   |
 
 Example:
 
@@ -154,6 +158,31 @@ Acts, activities and wares can all be changed after they are put out.
 `PATCH /api/staff/merch/:id` each take only the fields that are being
 changed; anything left out stays as it was, and a field sent as an empty
 string is cleared.
+
+#### Tickets
+
+A ticket is bought in two steps, because a ticket is for a person and not for
+a wallet.
+
+1. **Buy it.** `POST /api/tickets/purchase` with a kind and a number. The
+   tickets are written down with a code, but nobody is named on them yet.
+2. **Say who for.** `PATCH /api/tickets/:id` with the guest's name and their
+   birthdate. The person who bought the ticket may do this, and so may the
+   staff, who often fill it in at the desk. Nobody else may.
+
+A ticket without a name on it cannot be used: the gate refuses it with
+`GUEST_MISSING`. The birthdate is not only a formality — a guest who is under
+`MINIMUM_AGE` is flagged, so the staff know to ask for identification.
+
+The kinds of ticket are a table rather than a fixed list, so the staff may add
+their own with `POST /api/staff/ticket-kinds`. Each kind has a name, a price
+and the days of the festival it covers, counted from Thursday. The seed
+provides six, from a Supporter ticket that buys no day of its own to the Full
+Festival.
+
+At the gate, a guest shows the code on their ticket and the staff look it up
+with `GET /api/staff/tickets/lookup?code=…`, then hand the ticket over with
+`POST /api/staff/tickets/:id/check-in`. A ticket can only be used once.
 
 #### The stall
 

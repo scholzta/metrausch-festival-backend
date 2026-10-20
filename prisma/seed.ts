@@ -257,53 +257,149 @@ const SEED_USERS = [
   },
 ]
 
+/**
+ * The kinds of ticket on offer. The days are counted from Thursday:
+ * 0 is Thursday, 1 Friday, 2 Saturday, 3 Sunday.
+ */
+const TICKET_KINDS = [
+  {
+    slug: 'supporter',
+    name: 'Supporter',
+    description:
+      'A ticket that supports the festival, without a day of your own.',
+    priceCents: 4900,
+    validDays: [],
+  },
+  {
+    slug: 'day-pass-thursday',
+    name: 'Day Pass \u2014 Thursday',
+    description: 'One day, Thursday, from the gates opening.',
+    priceCents: 4900,
+    validDays: [0],
+  },
+  {
+    slug: 'day-pass-friday',
+    name: 'Day Pass \u2014 Friday',
+    description: 'One day, Friday.',
+    priceCents: 5900,
+    validDays: [1],
+  },
+  {
+    slug: 'day-pass-saturday',
+    name: 'Day Pass \u2014 Saturday',
+    description: 'One day, Saturday.',
+    priceCents: 6900,
+    validDays: [2],
+  },
+  {
+    slug: 'weekend',
+    name: 'Weekend',
+    description: 'Friday and Saturday, the busiest two days.',
+    priceCents: 9900,
+    validDays: [1, 2],
+  },
+  {
+    slug: 'full-festival',
+    name: 'Full Festival',
+    description: 'Every day of the festival, Thursday to Sunday.',
+    priceCents: 14900,
+    validDays: [0, 1, 2, 3],
+  },
+]
+
 async function main() {
   console.info('Seeding database...')
 
-  await prisma.userFavorite.deleteMany()
-  await prisma.ticket.deleteMany()
-  await prisma.orderMerchItem.deleteMany()
-  await prisma.order.deleteMany()
-  await prisma.timetableSlot.deleteMany()
-  await prisma.activity.deleteMany()
-  await prisma.band.deleteMany()
-  await prisma.merchItem.deleteMany()
+  /*
+    The seed only ever touches its own demo rows. Anything the staff have
+    added \u2014 acts, activities, wares, kinds of ticket \u2014 is left exactly as
+    it is, and orders and tickets are never removed.
+  */
 
-  // Only the demo accounts are replaced; any real account is left alone.
-  await prisma.session.deleteMany({
-    where: { user: { email: { in: SEED_USERS.map((user) => user.email) } } },
-  })
-  await prisma.account.deleteMany({
-    where: { user: { email: { in: SEED_USERS.map((user) => user.email) } } },
-  })
-  await prisma.user.deleteMany({
-    where: { email: { in: SEED_USERS.map((user) => user.email) } },
-  })
-
+  // The demo accounts. An account that already exists keeps its orders and
+  // its tickets; only the name, the role and the password are brought up to
+  // date.
   for (const user of SEED_USERS) {
-    await prisma.user.create({
-      data: {
-        email: user.email,
-        fullName: user.fullName,
-        role: user.role,
-        passwordHash: await hashPassword(SEED_PASSWORD),
-      },
+    const passwordHash = await hashPassword(SEED_PASSWORD)
+    const existing = await prisma.user.findUnique({
+      where: { email: user.email },
+      select: { id: true },
     })
+
+    if (existing) {
+      await prisma.user.update({
+        where: { id: existing.id },
+        data: {
+          fullName: user.fullName,
+          role: user.role,
+          passwordHash,
+        },
+      })
+    } else {
+      await prisma.user.create({
+        data: {
+          email: user.email,
+          fullName: user.fullName,
+          role: user.role,
+          passwordHash,
+        },
+      })
+    }
   }
 
+  // The kinds of ticket on offer. Matched by slug, so a kind the staff have
+  // added survives.
+  for (const kind of TICKET_KINDS) {
+    const existing = await prisma.ticketKind.findUnique({
+      where: { slug: kind.slug },
+      select: { id: true },
+    })
+
+    if (existing) {
+      await prisma.ticketKind.update({ where: { id: existing.id }, data: kind })
+    } else {
+      await prisma.ticketKind.create({ data: kind })
+    }
+  }
+
+  // The acts, matched by name so that anything else on the bill stays.
   const bandIds = new Map<string, string>()
   for (const band of BANDS) {
     const { key, ...data } = band
-    const created = await prisma.band.create({ data })
-    bandIds.set(key, created.id)
+    const existing = await prisma.band.findFirst({
+      where: { name: data.name },
+      select: { id: true },
+    })
+    const saved = existing
+      ? await prisma.band.update({ where: { id: existing.id }, data })
+      : await prisma.band.create({ data })
+    bandIds.set(key, saved.id)
   }
 
+  // The activities, matched by title.
   const activityIds = new Map<string, string>()
   for (const activity of ACTIVITIES) {
     const { key, ...data } = activity
-    const created = await prisma.activity.create({ data })
-    activityIds.set(key, created.id)
+    const existing = await prisma.activity.findFirst({
+      where: { title: data.title },
+      select: { id: true },
+    })
+    const saved = existing
+      ? await prisma.activity.update({ where: { id: existing.id }, data })
+      : await prisma.activity.create({ data })
+    activityIds.set(key, saved.id)
   }
+
+  // The timetable of the demo acts is replaced. Anything scheduled
+  // separately is left where it is.
+  await prisma.timetableSlot.deleteMany({
+    where: {
+      OR: [
+        { bandId: { in: [...bandIds.values()] } },
+        { activityId: { in: [...activityIds.values()] } },
+      ],
+    },
+  })
 
   for (const [key, day, hour, length, location] of BAND_SLOTS) {
     const bandId = bandIds.get(key)
@@ -343,8 +439,17 @@ async function main() {
     })
   }
 
+  // The wares, matched by name.
   for (const item of MERCH) {
-    await prisma.merchItem.create({ data: item })
+    const existing = await prisma.merchItem.findFirst({
+      where: { name: item.name },
+      select: { id: true },
+    })
+    if (existing) {
+      await prisma.merchItem.update({ where: { id: existing.id }, data: item })
+    } else {
+      await prisma.merchItem.create({ data: item })
+    }
   }
 
   console.info(

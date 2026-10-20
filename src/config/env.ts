@@ -38,6 +38,9 @@ const envSchema = z.object({
     .default('http://localhost:3000/api/auth/google/callback'),
   /** Where uploaded images are kept, relative to the working directory. */
   UPLOADS_DIR: z.string().default('uploads'),
+
+  /** The age a guest must be for the festival. */
+  MINIMUM_AGE: z.coerce.number().int().min(0).max(99).default(18),
 })
 
 const parsed = envSchema.safeParse(process.env)

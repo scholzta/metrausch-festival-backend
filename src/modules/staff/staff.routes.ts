@@ -42,6 +42,21 @@ import {
 } from '../orders/orders.schema.ts'
 import { ordersService } from '../orders/orders.service.ts'
 import {
+  createTicketKindSchema,
+  ticketKindIdParamsSchema,
+  updateTicketKindSchema,
+  type CreateTicketKindInput,
+  type TicketKindIdParams,
+  type UpdateTicketKindInput,
+} from '../tickets/ticket-kinds.schema.ts'
+import {
+  ticketIdParamsSchema,
+  ticketLookupSchema,
+  type TicketIdParams,
+  type TicketLookupInput,
+} from '../tickets/tickets.schema.ts'
+import { ticketsService } from '../tickets/tickets.service.ts'
+import {
   createSlotSchema,
   type CreateSlotInput,
 } from '../timetable/timetable.schema.ts'
@@ -75,7 +90,9 @@ staffRouter.get('/arrivals', async (_req, res) => {
     take: 20,
     select: {
       id: true,
-      type: true,
+      kind: { select: { id: true, name: true } },
+      guestName: true,
+      guestBirthdate: true,
       checkedInAt: true,
       user: { select: { id: true, fullName: true, email: true } },
     },
@@ -204,6 +221,64 @@ staffRouter.patch(
     }>(req)
 
     res.json({ data: await activitiesService.update(params.id, body) })
+  },
+)
+
+/** The kinds of ticket on offer, including the ones taken down. */
+staffRouter.get('/ticket-kinds', async (_req, res) => {
+  res.json({ data: await ticketsService.listAllKinds() })
+})
+
+/** Puts a new kind of ticket on sale. */
+staffRouter.post(
+  '/ticket-kinds',
+  validate({ body: createTicketKindSchema }),
+  async (req, res) => {
+    const { body } = getValidated<{ body: CreateTicketKindInput }>(req)
+    const kind = await ticketsService.createKind(body)
+
+    res.status(201).json({ data: kind })
+  },
+)
+
+/** Changes a kind of ticket. */
+staffRouter.patch(
+  '/ticket-kinds/:id',
+  validate({ params: ticketKindIdParamsSchema, body: updateTicketKindSchema }),
+  async (req, res) => {
+    const { params, body } = getValidated<{
+      params: TicketKindIdParams
+      body: UpdateTicketKindInput
+    }>(req)
+
+    res.json({ data: await ticketsService.updateKind(params.id, body) })
+  },
+)
+
+/** Every ticket, for the gate. */
+staffRouter.get('/tickets', async (_req, res) => {
+  res.json({ data: await ticketsService.listAll() })
+})
+
+/** Finds a ticket by the code the guest shows. */
+staffRouter.get(
+  '/tickets/lookup',
+  validate({ query: ticketLookupSchema }),
+  async (req, res) => {
+    const { query } = getValidated<{ query: TicketLookupInput }>(req)
+    res.json({ data: await ticketsService.lookup(query.code) })
+  },
+)
+
+/** Checks a ticket in at the gate. */
+staffRouter.post(
+  '/tickets/:id/check-in',
+  validate({ params: ticketIdParamsSchema }),
+  async (req, res) => {
+    const { params } = getValidated<{ params: TicketIdParams }>(req)
+    const ticket = await ticketsService.checkIn(params.id, req.user!.id)
+
+    res.json({ data: ticket })
   },
 )
 
