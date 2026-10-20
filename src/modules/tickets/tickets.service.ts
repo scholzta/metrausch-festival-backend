@@ -9,8 +9,7 @@ import type {
   CreateTicketKindInput,
   UpdateTicketKindInput,
 } from './ticket-kinds.schema.ts'
-import type { PurchaseTicketsInput } from './tickets.schema.ts'
-
+import type { CheckoutTicketsInput } from './tickets.schema.ts'
 /** How a ticket looks to the person holding it. */
 export interface TicketView {
   id: string
@@ -20,8 +19,11 @@ export interface TicketView {
   guestBirthdate: string | null
   /** True when the guest is too young for the festival. */
   underAge: boolean
-  isCheckedIn: boolean
-  checkedInAt: string | null
+  /** Whether the money has been taken. */
+  isPaid: boolean
+  /** Whether the guest has been through the gate. */
+  isUsed: boolean
+  usedAt: string | null
   createdAt: string
   /** False while the guest details are still missing. */
   complete: boolean
@@ -118,34 +120,55 @@ export const ticketsService = {
   },
 
   /**
-   * Step one. Buys the tickets and writes down who bought them; the guest
-   * details are filled in afterwards.
+   * The last step. The tickets have been chosen and every one of them has a
+   * name and a birthdate; now they are bought.
    */
-  async purchase(userId: string, input: PurchaseTicketsInput) {
-    const kind = await prisma.ticketKind.findUnique({
-      where: { id: input.kindId },
+  async checkout(userId: string, input: CheckoutTicketsInput) {
+    const kindIds = [...new Set(input.items.map((item) => item.kindId))]
+    const kinds = await prisma.ticketKind.findMany({
+      where: { id: { in: kindIds } },
     })
 
-    if (!kind || !kind.isActive) {
-      throw AppError.notFound('That kind of ticket is not on sale')
+    const byId = new Map(kinds.map((kind) => [kind.id, kind]))
+
+    for (const item of input.items) {
+      const kind = byId.get(item.kindId)
+
+      if (!kind || !kind.isActive) {
+        throw new AppError(
+          400,
+          'One of those tickets is no longer on sale',
+          'KIND_UNAVAILABLE',
+        )
+      }
     }
 
-    const totalCents = kind.priceCents * input.quantity
+    const totalCents = input.items.reduce((sum, item) => {
+      return sum + byId.get(item.kindId)!.priceCents
+    }, 0)
 
-    return prisma.order.create({
+    const order = await prisma.order.create({
       data: {
         userId,
         totalCents,
         tickets: {
-          create: Array.from({ length: input.quantity }, () => ({
+          create: input.items.map((item) => ({
             userId,
-            kindId: kind.id,
+            kindId: item.kindId,
+            guestName: item.guestName,
+            guestBirthdate: item.guestBirthdate,
             qrCodeHash: hashToken(randomBytes(24).toString('base64url')),
           })),
         },
       },
       include: { tickets: { include: ticketInclude } },
     })
+
+    return {
+      orderId: order.id,
+      totalCents: order.totalCents,
+      tickets: order.tickets.map((ticket) => toView(ticket)),
+    }
   },
 
   /**
@@ -194,7 +217,8 @@ export const ticketsService = {
   async listForUser(userId: string) {
     const tickets = await prisma.ticket.findMany({
       where: { userId },
-      orderBy: { createdAt: 'desc' },
+      // A stable order, so a row does not move while it is being ticked.
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       include: ticketInclude,
     })
 
@@ -204,7 +228,8 @@ export const ticketsService = {
   /** Every ticket, for the gate. */
   async listAll() {
     const tickets = await prisma.ticket.findMany({
-      orderBy: { createdAt: 'desc' },
+      // A stable order, so a row does not move while it is being ticked.
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       take: 200,
       include: {
         ...ticketInclude,
@@ -212,7 +237,60 @@ export const ticketsService = {
       },
     })
 
-    return tickets.map((ticket) => toView(ticket))
+    return tickets.map((ticket) => ({
+      ...toView(ticket),
+      user: ticket.user,
+    }))
+  },
+
+  /**
+   * Ticks a ticket off at the gate: whether the money has been taken, and
+   * whether the guest has been through.
+   */
+  async setFlags(
+    ticketId: string,
+    flags: { isPaid?: boolean; isUsed?: boolean },
+    staffId: string,
+  ) {
+    const ticket = await prisma.ticket.findUnique({
+      where: { id: ticketId },
+      select: { id: true, guestName: true, guestBirthdate: true },
+    })
+
+    if (!ticket) {
+      throw AppError.notFound('That ticket does not exist')
+    }
+
+    // A ticket cannot be used before anybody is named on it.
+    if (flags.isUsed && (!ticket.guestName || !ticket.guestBirthdate)) {
+      throw new AppError(
+        409,
+        'Nobody has been named on that ticket yet',
+        'GUEST_MISSING',
+      )
+    }
+
+    const updated = await prisma.ticket.update({
+      where: { id: ticketId },
+      data: {
+        ...(flags.isPaid === undefined
+          ? {}
+          : {
+              isPaid: flags.isPaid,
+              paidAt: flags.isPaid ? new Date() : null,
+            }),
+        ...(flags.isUsed === undefined
+          ? {}
+          : {
+              isCheckedIn: flags.isUsed,
+              checkedInAt: flags.isUsed ? new Date() : null,
+              checkedInBy: flags.isUsed ? staffId : null,
+            }),
+      },
+      include: ticketInclude,
+    })
+
+    return toView(updated)
   },
 
   /** Finds a ticket by the code the guest shows. */
@@ -233,7 +311,7 @@ export const ticketsService = {
       throw AppError.notFound('No ticket answers to that code')
     }
 
-    return toView(ticket)
+    return { ...toView(ticket), user: ticket.user }
   },
 
   /** Checks a ticket in at the gate. */
@@ -288,6 +366,7 @@ function toView(ticket: {
   qrCodeHash: string
   guestName: string | null
   guestBirthdate: Date | null
+  isPaid: boolean
   isCheckedIn: boolean
   checkedInAt: Date | null
   createdAt: Date
@@ -304,8 +383,9 @@ function toView(ticket: {
     guestName: ticket.guestName,
     guestBirthdate: ticket.guestBirthdate?.toISOString().slice(0, 10) ?? null,
     underAge: age !== null && age < env.MINIMUM_AGE,
-    isCheckedIn: ticket.isCheckedIn,
-    checkedInAt: ticket.checkedInAt?.toISOString() ?? null,
+    isPaid: ticket.isPaid,
+    isUsed: ticket.isCheckedIn,
+    usedAt: ticket.checkedInAt?.toISOString() ?? null,
     createdAt: ticket.createdAt.toISOString(),
     complete: Boolean(ticket.guestName && ticket.guestBirthdate),
   }

@@ -124,10 +124,14 @@ model Ticket {
   guestName String? @map("guest_name")
   /// The day the guest was born, so their age can be checked at the gate.
   guestBirthdate DateTime? @map("guest_birthdate") @db.Date
-  qrCodeHash  String     @unique @map("qr_code_hash")
-  isCheckedIn Boolean    @default(false) @map("is_checked_in")
-  checkedInAt DateTime?  @map("checked_in_at") @db.Timestamp(3)
-  checkedInBy String?    @map("checked_in_by") @db.Uuid
+  qrCodeHash     String     @unique @map("qr_code_hash")
+  /// Whether the money has been taken. Tickets are paid at the gate.
+  isPaid         Boolean    @default(false) @map("is_paid")
+  paidAt         DateTime?  @map("paid_at") @db.Timestamp(3)
+  /// Whether the guest has been through the gate.
+  isCheckedIn    Boolean    @default(false) @map("is_checked_in")
+  checkedInAt    DateTime?  @map("checked_in_at") @db.Timestamp(3)
+  checkedInBy    String?    @map("checked_in_by") @db.Uuid
   order       Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
   user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   checkedInByUser User?   @relation("CheckedInBy", fields: [checkedInBy], references: [id], onDelete: SetNull)

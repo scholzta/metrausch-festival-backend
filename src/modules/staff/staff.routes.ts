@@ -52,8 +52,10 @@ import {
 import {
   ticketIdParamsSchema,
   ticketLookupSchema,
+  updateTicketFlagsSchema,
   type TicketIdParams,
   type TicketLookupInput,
+  type UpdateTicketFlagsInput,
 } from '../tickets/tickets.schema.ts'
 import { ticketsService } from '../tickets/tickets.service.ts'
 import {
@@ -270,13 +272,17 @@ staffRouter.get(
   },
 )
 
-/** Checks a ticket in at the gate. */
-staffRouter.post(
-  '/tickets/:id/check-in',
-  validate({ params: ticketIdParamsSchema }),
+/** Ticks a ticket off: whether it is paid for, and whether it has been used. */
+staffRouter.patch(
+  '/tickets/:id',
+  validate({ params: ticketIdParamsSchema, body: updateTicketFlagsSchema }),
   async (req, res) => {
-    const { params } = getValidated<{ params: TicketIdParams }>(req)
-    const ticket = await ticketsService.checkIn(params.id, req.user!.id)
+    const { params, body } = getValidated<{
+      params: TicketIdParams
+      body: UpdateTicketFlagsInput
+    }>(req)
+
+    const ticket = await ticketsService.setFlags(params.id, body, req.user!.id)
 
     res.json({ data: ticket })
   },

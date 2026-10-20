@@ -78,7 +78,7 @@ optional `{ "meta": ... }` for pagination; errors use
 | `GET`   | `/api/locations`        | The stages, with descriptions and slot counts       |
 | `GET`   | `/api/merch`            | The wares on sale                                   |
 | `GET`   | `/api/tickets/kinds`    | The kinds of ticket on sale                         |
-| `POST`  | `/api/tickets/purchase` | signed in                                           | Buy tickets       |
+| `POST`  | `/api/tickets/checkout` | signed in                                           | Buy the tickets   |
 | `GET`   | `/api/tickets/mine`     | signed in                                           | Your own tickets  |
 | `PATCH` | `/api/tickets/:id`      | signed in                                           | Say who it is for |
 | `POST`  | `/api/orders`           | signed in                                           | Place an order    |
@@ -161,14 +161,18 @@ string is cleared.
 
 #### Tickets
 
-A ticket is bought in two steps, because a ticket is for a person and not for
-a wallet.
+A ticket is for a person and not for a wallet, so it is bought in three
+steps, and nothing exists on the server until the last of them.
 
-1. **Buy it.** `POST /api/tickets/purchase` with a kind and a number. The
-   tickets are written down with a code, but nobody is named on them yet.
-2. **Say who for.** `PATCH /api/tickets/:id` with the guest's name and their
-   birthdate. The person who bought the ticket may do this, and so may the
-   staff, who often fill it in at the desk. Nobody else may.
+1. **Choose.** The kinds on offer, each with a price and the days it covers.
+2. **Say who for.** The name and the birthdate of the guest who will use each
+   ticket.
+3. **Check out.** `POST /api/tickets/checkout` with the whole list. The
+   tickets are written down, priced from the stall, and given a code each.
+
+The guest details may also be added afterwards with `PATCH /api/tickets/:id`,
+which the person who bought the ticket may do, and so may the staff, who
+often fill it in at the desk. Nobody else may.
 
 A ticket without a name on it cannot be used: the gate refuses it with
 `GUEST_MISSING`. The birthdate is not only a formality — a guest who is under
@@ -180,9 +184,10 @@ and the days of the festival it covers, counted from Thursday. The seed
 provides six, from a Supporter ticket that buys no day of its own to the Full
 Festival.
 
-At the gate, a guest shows the code on their ticket and the staff look it up
-with `GET /api/staff/tickets/lookup?code=…`, then hand the ticket over with
-`POST /api/staff/tickets/:id/check-in`. A ticket can only be used once.
+At the gate, the staff see every ticket in `GET /api/staff/tickets` and tick
+off two things with `PATCH /api/staff/tickets/:id`: whether the money has
+been taken, and whether the guest has been through. A guest can also be found
+by the code they show, with `GET /api/staff/tickets/lookup?code=…`.
 
 #### The stall
 

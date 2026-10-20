@@ -4,10 +4,10 @@ import { requireAuth } from '../../middleware/auth.ts'
 import { getValidated, validate } from '../../middleware/validate.ts'
 import { ticketsService } from './tickets.service.ts'
 import {
-  purchaseTicketsSchema,
+  checkoutTicketsSchema,
   setGuestSchema,
   ticketIdParamsSchema,
-  type PurchaseTicketsInput,
+  type CheckoutTicketsInput,
   type SetGuestInput,
   type TicketIdParams,
 } from './tickets.schema.ts'
@@ -19,16 +19,16 @@ ticketsRouter.get('/kinds', async (_req, res) => {
   res.json({ data: await ticketsService.listKinds() })
 })
 
-/** Step one: buy the tickets. */
+/** The last step: the tickets are bought. */
 ticketsRouter.post(
-  '/purchase',
+  '/checkout',
   requireAuth,
-  validate({ body: purchaseTicketsSchema }),
+  validate({ body: checkoutTicketsSchema }),
   async (req, res) => {
-    const { body } = getValidated<{ body: PurchaseTicketsInput }>(req)
-    const order = await ticketsService.purchase(req.user!.id, body)
+    const { body } = getValidated<{ body: CheckoutTicketsInput }>(req)
+    const result = await ticketsService.checkout(req.user!.id, body)
 
-    res.status(201).json({ data: order })
+    res.status(201).json({ data: result })
   },
 )
 
