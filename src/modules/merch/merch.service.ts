@@ -1,5 +1,6 @@
 import { prisma } from '../../db/prisma.ts'
 import { AppError } from '../../lib/app-error.ts'
+import { asJson } from '../../lib/translations.ts'
 import type { CreateMerchInput, UpdateMerchInput } from './merch.schema.ts'
 
 export const merchService = {
@@ -24,6 +25,7 @@ export const merchService = {
       data: {
         name: input.name,
         description: input.description,
+        translations: asJson(input.translations ?? {}),
         priceCents: input.priceCents,
         imageUrl: input.imageUrl,
         availableSizes: input.availableSizes,
@@ -50,6 +52,9 @@ export const merchService = {
         ...(input.description === undefined
           ? {}
           : { description: input.description }),
+        ...(input.translations === undefined
+          ? {}
+          : { translations: asJson(input.translations) }),
         ...(input.priceCents === undefined
           ? {}
           : { priceCents: input.priceCents }),

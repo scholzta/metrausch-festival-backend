@@ -1,6 +1,7 @@
 import { prisma } from '../../db/prisma.ts'
 import { type Prisma } from '../../generated/prisma/client.ts'
 import { AppError } from '../../lib/app-error.ts'
+import { asJson } from '../../lib/translations.ts'
 import type {
   CreateBandInput,
   ListBandsQuery,
@@ -14,6 +15,7 @@ export const bandsService = {
         name: input.name,
         genre: input.genre,
         description: input.description,
+        translations: asJson(input.translations ?? {}),
         imageUrl: input.imageUrl,
         spotifyUrl: input.spotifyUrl,
         bandcampUrl: input.bandcampUrl,
@@ -40,6 +42,9 @@ export const bandsService = {
         ...(input.description === undefined
           ? {}
           : { description: input.description || null }),
+        ...(input.translations === undefined
+          ? {}
+          : { translations: asJson(input.translations) }),
         ...(input.imageUrl === undefined ? {} : { imageUrl: input.imageUrl }),
         ...(input.spotifyUrl === undefined
           ? {}

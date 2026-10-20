@@ -1,5 +1,6 @@
 import { prisma } from '../../db/prisma.ts'
 import { AppError } from '../../lib/app-error.ts'
+import { asJson } from '../../lib/translations.ts'
 import type {
   CreateFaqItemInput,
   ReorderFaqInput,
@@ -32,6 +33,7 @@ export const faqService = {
       data: {
         question: input.question,
         answer: input.answer,
+        translations: asJson(input.translations ?? {}),
         isPublished: input.isPublished,
         position: (last?.position ?? -1) + 1,
       },
@@ -53,6 +55,9 @@ export const faqService = {
       data: {
         ...(input.question === undefined ? {} : { question: input.question }),
         ...(input.answer === undefined ? {} : { answer: input.answer }),
+        ...(input.translations === undefined
+          ? {}
+          : { translations: asJson(input.translations) }),
         ...(input.isPublished === undefined
           ? {}
           : { isPublished: input.isPublished }),

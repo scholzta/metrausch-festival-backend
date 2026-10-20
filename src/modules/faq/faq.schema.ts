@@ -1,9 +1,16 @@
 import { z } from 'zod'
 
+import { translationsSchema } from '../../lib/translations.ts'
+
 export const createFaqItemSchema = z.object({
   question: z.string().min(1, 'A question is needed').max(300).trim(),
   answer: z.string().min(1, 'An answer is needed').max(4000).trim(),
   isPublished: z.boolean().default(true),
+  /// The question and the answer in the other languages.
+  translations: translationsSchema({
+    question: z.string().min(1).max(300).trim(),
+    answer: z.string().min(1).max(4000).trim(),
+  }).optional(),
 })
 
 export type CreateFaqItemInput = z.infer<typeof createFaqItemSchema>

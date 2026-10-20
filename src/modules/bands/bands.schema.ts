@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { imageAddress } from '../../lib/image.ts'
+import { translationsSchema } from '../../lib/translations.ts'
 
 export const listBandsQuerySchema = z.object({
   genre: z.string().min(1).max(64).optional(),
@@ -27,6 +28,10 @@ export const createBandSchema = z.object({
   name: z.string().min(1, 'A band needs a name').max(120).trim(),
   genre: z.string().min(1, 'A band needs a genre').max(64).trim(),
   description: z.string().max(2000).optional(),
+  /// The description in the other languages.
+  translations: translationsSchema({
+    description: z.string().max(2000).trim(),
+  }).optional(),
   imageUrl: imageAddress
     .optional()
     .or(z.literal('').transform(() => undefined)),

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { imageAddress } from '../../lib/image.ts'
+import { translationsSchema } from '../../lib/translations.ts'
 
 /** A size or a colour, as one of the offered options. */
 const option = z
@@ -13,6 +14,10 @@ const option = z
 export const createMerchSchema = z.object({
   name: z.string().min(1, 'The item needs a name').max(120).trim(),
   description: z.string().max(2000).optional(),
+  /// The description in the other languages.
+  translations: translationsSchema({
+    description: z.string().max(2000).trim(),
+  }).optional(),
   priceCents: z.coerce
     .number()
     .int('The price must be whole cents')

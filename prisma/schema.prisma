@@ -36,6 +36,9 @@ model FaqItem {
   /// Where it sits in the list. Lower comes first.
   position    Int      @default(0)
   isPublished Boolean  @default(true) @map("is_published")
+  /// The question and the answer in the other languages, e.g.
+  /// `{ "de": { "question": "...", "answer": "..." } }`.
+  translations Json    @default("{}") @map("translations")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(3)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamp(3)
 
@@ -76,6 +79,9 @@ model Band {
   name           String
   genre          String
   description    String?
+  /// The description in the other languages, e.g.
+  /// `{ "de": { "description": "..." } }`.
+  translations   Json            @default("{}") @map("translations")
   imageUrl       String?         @map("image_url")
   spotifyUrl     String?         @map("spotify_url")
   bandcampUrl    String?         @map("bandcamp_url")
@@ -90,6 +96,9 @@ model MerchItem {
   id              String           @id @default(uuid()) @db.Uuid
   name            String
   description     String?
+  /// The description in the other languages, e.g.
+  /// `{ "de": { "description": "..." } }`.
+  translations    Json             @default("{}") @map("translations")
   priceCents      Int              @map("price_cents")
   imageUrl        String?          @map("image_url")
   availableSizes  String[]         @map("available_sizes")
