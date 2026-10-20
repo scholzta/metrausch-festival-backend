@@ -21,6 +21,7 @@ export interface TicketView {
   underAge: boolean
   /** Whether the money has been taken. */
   isPaid: boolean
+  paidAt: string | null
   /** Whether the guest has been through the gate. */
   isUsed: boolean
   usedAt: string | null
@@ -367,6 +368,7 @@ function toView(ticket: {
   guestName: string | null
   guestBirthdate: Date | null
   isPaid: boolean
+  paidAt: Date | null
   isCheckedIn: boolean
   checkedInAt: Date | null
   createdAt: Date
@@ -384,6 +386,7 @@ function toView(ticket: {
     guestBirthdate: ticket.guestBirthdate?.toISOString().slice(0, 10) ?? null,
     underAge: age !== null && age < env.MINIMUM_AGE,
     isPaid: ticket.isPaid,
+    paidAt: ticket.paidAt?.toISOString() ?? null,
     isUsed: ticket.isCheckedIn,
     usedAt: ticket.checkedInAt?.toISOString() ?? null,
     createdAt: ticket.createdAt.toISOString(),
