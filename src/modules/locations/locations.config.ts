@@ -17,17 +17,10 @@ export const locations: LocationInfo[] = [
     capacity: 8000,
   },
   {
-    location: LocationType.ACTIVITY_AREA_1,
-    name: 'Activity Area I',
+    location: LocationType.WELLNESS,
+    name: 'Wellness Area',
     description:
-      'The second stage, tucked between the pines. Smaller, closer, and quicker on its feet.',
-    capacity: 2500,
-  },
-  {
-    location: LocationType.CAMPGROUND,
-    name: 'Campground',
-    description:
-      'Where the tents go and the fire never goes out. Workshops, food and the campfire sessions.',
+      'An area to relax and have a good time.',
     capacity: null,
   },
   {

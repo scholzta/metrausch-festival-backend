@@ -11,8 +11,7 @@ datasource db {
 
 enum LocationType {
   MAIN_STAGE
-  ACTIVITY_AREA_1
-  CAMPGROUND
+  WELLNESS
   TAVERN
 }
 

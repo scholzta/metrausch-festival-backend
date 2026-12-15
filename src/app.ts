@@ -1,4 +1,5 @@
 import cors from 'cors'
+import path from 'path'
 import express, { type Express } from 'express'
 import rateLimit from 'express-rate-limit'
 import helmet from 'helmet'
@@ -33,6 +34,11 @@ export function createApp(): Express {
       origin: env.corsOrigins,
       credentials: true,
     }),
+  )
+
+  app.use(
+    '/uploads',
+    express.static(path.resolve(process.cwd(), 'uploads'))
   )
 
   app.use(express.json({ limit: '1mb' }))
