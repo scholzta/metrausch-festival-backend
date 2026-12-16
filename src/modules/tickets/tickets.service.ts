@@ -4,6 +4,10 @@ import { prisma } from '../../db/prisma.ts'
 import { env } from '../../config/env.ts'
 import { AppError } from '../../lib/app-error.ts'
 import { uniqueSlug } from '../../lib/slug.ts'
+
+import { sendEmail } from '../../lib/email/email.service.ts'
+import { createTicketOrderEmail } from '../../lib/email/email.templates.ts'
+
 import type { Role } from '../../generated/prisma/enums.ts'
 import type {
   CreateTicketKindInput,
@@ -162,8 +166,45 @@ export const ticketsService = {
           })),
         },
       },
-      include: { tickets: { include: ticketInclude } },
+      include: {
+        user: {
+          select: {
+            email: true,
+            fullName: true,
+          },
+        },
+        tickets: {
+          include: {
+            ...ticketInclude,
+            kind: {
+              select: {
+                id: true,
+                name: true,
+                validDays: true,
+                priceCents: true,
+              },
+            },
+          },
+        },
+      },
     })
+
+    const email = createTicketOrderEmail({
+      fullName: order.user.fullName,
+      orderId: order.id,
+      orderDate: order.createdAt,
+      totalCents: order.totalCents,
+      tickets: order.tickets,
+    })
+
+    try {
+      await sendEmail({
+        to: order.user.email,
+        ...email,
+      })
+    } catch (error) {
+      console.error('Failed to send ticket order confirmation:', error)
+    }
 
     return {
       orderId: order.id,

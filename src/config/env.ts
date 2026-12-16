@@ -48,6 +48,12 @@ const envSchema = z.object({
   SMTP_USER: z.string().email().optional(),
   SMTP_PASS: z.string().optional(),
   SMTP_FROM: z.string().email().optional(),
+
+  BANK_ACCOUNT_HOLDER: z.string().min(1),
+  BANK_NAME: z.string().min(1),
+  BANK_IBAN: z.string().min(1),
+  BANK_BIC: z.string().min(1),
+  PAYMENT_DEADLINE_DAYS: z.coerce.number().int().positive().default(14),
 })
 
 const parsed = envSchema.safeParse(process.env)
