@@ -13,6 +13,8 @@ enum LocationType {
   MAIN_STAGE
   WELLNESS
   TAVERN
+  ACTIVITY_AREA_1
+  CAMPGROUND
 }
 
 enum MerchPickupStatus {
@@ -199,8 +201,23 @@ model User {
   collectedMerch   OrderMerchItem[] @relation("CollectedByMod")
   sessions         Session[]
   accounts         Account[]
+  emailVerifiedAt  DateTime?        @map("email_verified_at") @db.Timestamp(3)
+  emailVerificationTokens EmailVerificationToken[]
 
   @@map("users")
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique @map("token_hash")
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(3)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("email_verification_tokens")
 }
 
 /// A signed-in session. Only the hash of the token is stored, so a leaked

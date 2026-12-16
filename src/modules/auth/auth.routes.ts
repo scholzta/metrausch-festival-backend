@@ -17,8 +17,12 @@ import { toSessionUser } from './session.ts'
 import {
   loginSchema,
   registerSchema,
+  resendVerificationSchema,
+  verifyEmailSchema,
   type LoginInput,
   type RegisterInput,
+  type ResendVerificationInput,
+  type VerifyEmailInput,
 } from './auth.schema.ts'
 
 export const authRouter = Router()
@@ -38,9 +42,46 @@ authRouter.post(
     const { body } = getValidated<{ body: RegisterInput }>(req)
 
     const user = await authService.register(body)
-    const token = await authService.startSession(user.id, requestMeta(req))
 
-    res.status(201).json({ data: { user: toSessionUser(user), token } })
+    res.status(201).json({
+      data: {
+        user: toSessionUser(user),
+        message: 'Registration successful. Please check your email to verify your account.',
+      },
+    })
+  },
+)
+
+authRouter.post(
+  '/verify-email',
+  validate({ body: verifyEmailSchema }),
+  async (req, res) => {
+    const { body } = getValidated<{ body: VerifyEmailInput }>(req)
+
+    await authService.verifyEmail(body.token)
+
+    res.json({
+      data: {
+        message: 'Your email address has been verified. You can now log in.',
+      },
+    })
+  },
+)
+
+authRouter.post(
+  '/resend-verification',
+  validate({ body: resendVerificationSchema }),
+  async (req, res) => {
+    const { body } = getValidated<{ body: ResendVerificationInput }>(req)
+
+    await authService.resendVerificationEmail(body.email)
+
+    res.json({
+      data: {
+        message:
+          'If an unverified account exists for that email, a verification link has been sent.',
+      },
+    })
   },
 )
 

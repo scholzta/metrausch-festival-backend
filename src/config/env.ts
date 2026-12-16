@@ -41,6 +41,13 @@ const envSchema = z.object({
 
   /** The age a guest must be for the festival. */
   MINIMUM_AGE: z.coerce.number().int().min(0).max(99).default(18),
+
+    /** SMTP settings for outgoing emails. */
+  SMTP_HOST: z.string().default('smtp.gmail.com'),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_USER: z.string().email().optional(),
+  SMTP_PASS: z.string().optional(),
+  SMTP_FROM: z.string().email().optional(),
 })
 
 const parsed = envSchema.safeParse(process.env)

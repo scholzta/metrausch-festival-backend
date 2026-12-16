@@ -5,6 +5,9 @@ import { hashPassword, verifyPassword } from './password.ts'
 import { createSession, hashToken, toSessionUser } from './session.ts'
 import type { GoogleProfile } from './google.ts'
 import type { LoginInput, RegisterInput } from './auth.schema.ts'
+import { createHash, randomBytes } from 'node:crypto'
+import { sendEmail } from '../../lib/email/email.service.ts'
+import { createVerificationEmail } from '../../lib/email/email.templates.ts'
 
 export const GOOGLE_PROVIDER = 'google'
 
@@ -30,7 +33,120 @@ export const authService = {
       },
     })
 
+    await this.sendVerificationEmail(user)
     return user
+  },
+    async sendVerificationEmail(user: {
+    id: string
+    email: string
+    fullName: string
+  }) {
+    const token = randomBytes(32).toString('hex')
+    const tokenHash = createHash('sha256')
+      .update(token)
+      .digest('hex')
+
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000)
+
+    // Invalidate previous verification links and store the new token.
+    await prisma.$transaction(async (tx) => {
+      await tx.emailVerificationToken.deleteMany({
+        where: { userId: user.id },
+      })
+
+      await tx.emailVerificationToken.create({
+        data: {
+          tokenHash,
+          userId: user.id,
+          expiresAt,
+        },
+      })
+    })
+
+    const verificationUrl = new URL(
+      '/auth/verify-email',
+      env.FRONTEND_URL,
+    )
+    verificationUrl.searchParams.set('token', token)
+
+    const email = createVerificationEmail({
+      fullName: user.fullName,
+      verificationUrl: verificationUrl.toString(),
+    })
+
+    await sendEmail({
+      to: user.email,
+      ...email,
+    })
+  },
+
+  async resendVerificationEmail(email: string) {
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: {
+      id: true,
+      email: true,
+      fullName: true,
+      emailVerifiedAt: true,
+    },
+  })
+
+  // Don't reveal whether an account exists or is already verified.
+  if (!user || user.emailVerifiedAt) {
+    return
+  }
+
+  await this.sendVerificationEmail(user)
+},
+
+  async verifyEmail(token: string) {
+    const tokenHash = createHash('sha256')
+      .update(token)
+      .digest('hex')
+
+    return prisma.$transaction(async (tx) => {
+      const verificationToken =
+        await tx.emailVerificationToken.findUnique({
+          where: { tokenHash },
+          include: { user: true },
+        })
+
+      if (
+        !verificationToken ||
+        verificationToken.expiresAt <= new Date()
+      ) {
+        throw new AppError(
+          400,
+          'Invalid or expired verification link',
+          'INVALID_VERIFICATION_TOKEN',
+        )
+      }
+
+      // Delete only if the token is still valid. This also prevents
+      // two concurrent requests from successfully using the same token.
+      const consumed = await tx.emailVerificationToken.deleteMany({
+        where: {
+          id: verificationToken.id,
+          expiresAt: { gt: new Date() },
+        },
+      })
+
+      if (consumed.count !== 1) {
+        throw new AppError(
+          400,
+          'Invalid or expired verification link',
+          'INVALID_VERIFICATION_TOKEN',
+        )
+      }
+
+      return tx.user.update({
+        where: { id: verificationToken.userId },
+        data: {
+          emailVerifiedAt:
+            verificationToken.user.emailVerifiedAt ?? new Date(),
+        },
+      })
+    })
   },
 
   async login(input: LoginInput) {
@@ -55,6 +171,13 @@ export const authService = {
         'INVALID_CREDENTIALS',
       )
     }
+if (!user.emailVerifiedAt) {
+  throw new AppError(
+    403,
+    'Please verify your email address before logging in. Check your inbox for the verification link.',
+    'EMAIL_NOT_VERIFIED',
+  )
+}
 
     return user
   },
