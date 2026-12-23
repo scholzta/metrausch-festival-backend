@@ -13,21 +13,21 @@ export const locations: LocationInfo[] = [
     location: LocationType.MAIN_STAGE,
     name: 'Main Stage',
     description:
-      'The open-air stage in the clearing. Two thousand voices, one night sky, and the loudest thing in the wood.',
+      'Die große Open Air Bühne.',
     capacity: 8000,
   },
   {
     location: LocationType.WELLNESS,
     name: 'Wellness Area',
     description:
-      'An area to relax and have a good time.',
+      'Ein Bereich, der zum Entspannen einlädt.',
     capacity: null,
   },
   {
     location: LocationType.TAVERN,
     name: 'Tavern',
     description:
-      'A timber hall with a long bar, warm walls, and the kind of conversations that only happen after midnight.',
+      'Eine mittelalterliche Taverne, perfekt geeignet, um zwischen den Konzerten in Ruhe ein Bier zu trinken, oder beim Pubquiz mitzumachen.',
     capacity: 400,
   },
 ]
